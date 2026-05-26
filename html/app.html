@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildWise Data - NYC Underground</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#060918;color:#e0e0e8;height:100vh;overflow:hidden}
+#map{position:absolute;inset:0;z-index:1}
+
+/* Header */
+.hdr{position:absolute;top:12px;left:12px;z-index:1000;background:rgba(10,10,15,.94);backdrop-filter:blur(12px);border:1px solid #1a2840;border-radius:10px;padding:9px 14px;display:flex;align-items:center;gap:10px;font-size:12px}
+.hdr h1{font-size:13px;font-weight:700;background:linear-gradient(135deg,#00e5a0,#00b4d8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.hdr .s{color:#6b6b80;font-family:monospace;font-size:10px;white-space:nowrap}
+.hdr .s b{color:#e0e0e8}
+.p{color:#2e2e3e;margin:0 2px}
+
+/* Top-right nav buttons */
+.nav{position:absolute;top:12px;right:60px;z-index:1000;display:flex;gap:6px}
+.nav button{background:rgba(10,10,15,.94);backdrop-filter:blur(12px);border:1px solid #1a2840;border-radius:8px;padding:8px 14px;color:#6b6b80;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.nav button:hover,.nav button.on{color:#00e5a0;border-color:rgba(0,229,160,.25);background:rgba(0,229,160,.06)}
+
+/* Right side panels (chat + search) */
+.rpanel{position:absolute;top:0;right:0;bottom:0;z-index:900;width:360px;background:rgba(10,10,15,.97);border-left:1px solid #1a2840;display:none;flex-direction:column;padding:16px}
+.rpanel.open{display:flex}
+.rpanel .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-shrink:0}
+.rpanel .ph h2{font-size:12px;font-weight:700;color:#6b6b80;text-transform:uppercase;letter-spacing:1px}
+.rpanel .ph button{background:none;border:none;color:#6b6b80;cursor:pointer;font-size:16px;line-height:1}
+
+/* Chat */
+.chat-loc{color:#6b6b80;font-size:10px;margin-bottom:8px;font-family:monospace;padding:5px 8px;background:rgba(30,30,46,.6);border-radius:6px;flex-shrink:0}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:4px;min-height:0}
+.msg{padding:9px 12px;border-radius:8px;font-size:12px;line-height:1.6;word-break:break-word}
+.msg.u{background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.18);color:#e0e0e8}
+.msg.a{background:rgba(30,30,46,.8);border:1px solid #1a2840;color:#c0c0d0}
+.msg.err{border-color:rgba(255,71,87,.3);color:#ff7070;background:rgba(255,71,87,.05)}
+.ci{display:flex;gap:6px;margin-top:8px;flex-shrink:0}
+.ci textarea{flex:1;background:#0c1225;border:1px solid #1a2840;border-radius:6px;padding:8px 10px;color:#e0e0e8;font-size:11px;font-family:inherit;resize:none;outline:none;line-height:1.4}
+.ci textarea:focus{border-color:rgba(0,229,160,.3)}
+.ci button{background:#00e5a0;border:none;border-radius:6px;padding:8px 12px;color:#060918;font-weight:700;cursor:pointer;font-size:11px;font-family:inherit;align-self:flex-end;flex-shrink:0}
+.ci button:disabled{opacity:.5;cursor:default}
+
+/* Search */
+.si{display:flex;gap:6px;margin-bottom:10px;flex-shrink:0}
+.si input{flex:1;background:#0c1225;border:1px solid #1a2840;border-radius:6px;padding:8px 10px;color:#e0e0e8;font-size:11px;font-family:inherit;outline:none}
+.si input:focus{border-color:rgba(0,229,160,.3)}
+.si button{background:#00e5a0;border:none;border-radius:6px;padding:8px 12px;color:#060918;font-weight:700;cursor:pointer;font-size:11px;font-family:inherit;flex-shrink:0}
+.si button:disabled{opacity:.45;cursor:default}
+.scount{font-size:10px;color:#6b6b80;font-family:monospace;margin-bottom:6px;flex-shrink:0}
+.sresults{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0;padding-right:2px}
+.rcard{background:rgba(30,30,46,.8);border:1px solid #1a2840;border-radius:8px;padding:10px 12px;transition:border-color .15s;cursor:default}
+.rcard.geo{cursor:pointer}.rcard.geo:hover{border-color:rgba(0,229,160,.3)}
+.rcard .rt{color:#00e5a0;font-size:11px;font-weight:700;margin-bottom:3px}
+.rcard .rm{color:#6b6b80;font-size:10px;font-family:monospace;margin-bottom:4px}
+.rcard .rs{color:#a0a0b0;font-size:11px;line-height:1.45}
+.rcard .rl{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.rcard .rl a{color:#00b4d8;font-size:10px;text-decoration:none;font-family:monospace}
+.rcard .rl a:hover{text-decoration:underline}
+.sempty{color:#6b6b80;font-size:12px;text-align:center;padding:20px 0}
+.rimgs{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 2px}
+.rimgs a{display:block;flex-shrink:0}
+.rimgs img{width:72px;height:54px;object-fit:cover;border-radius:4px;border:1px solid #2e2e4e;opacity:.85;transition:opacity .15s}
+.rimgs img:hover{opacity:1}
+
+/* Layer control (bottom left) */
+.layers{position:absolute;bottom:16px;left:12px;z-index:1000;background:rgba(10,10,15,.94);backdrop-filter:blur(12px);border:1px solid #1a2840;border-radius:10px;padding:10px 14px;font-size:11px;min-width:200px}
+.layers .lh{color:#6b6b80;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.lrow{display:flex;align-items:center;gap:8px;margin-bottom:5px;cursor:pointer;padding:2px 0}
+.lrow:last-child{margin-bottom:0}
+.lrow input{accent-color:#00e5a0;cursor:pointer;flex-shrink:0}
+.lrow .ldot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.lrow .lrect{width:11px;height:8px;border-radius:2px;flex-shrink:0;opacity:.8}
+.lrow .lname{color:#c0c0d0;flex:1}
+.lrow .lcnt{color:#6b6b80;font-family:monospace;font-size:10px}
+.layer-grad{width:100%;height:7px;border-radius:3px;margin:4px 0 2px}
+.layer-grad-lbl{display:flex;justify-content:space-between;color:#6b6b80;font-size:9px}
+
+/* Stats bottom right */
+.stats{position:absolute;bottom:16px;right:12px;z-index:1000;background:rgba(10,10,15,.94);backdrop-filter:blur(12px);border:1px solid #1a2840;border-radius:8px;padding:10px 14px;font-size:10px;color:#6b6b80;line-height:1.7}
+.stats b{color:#e0e0e8}
+
+/* Progress bar */
+.prog{position:absolute;bottom:0;left:0;right:0;z-index:2000;height:2px;background:rgba(0,229,160,.15)}
+.prog .pb{height:100%;background:#00e5a0;transition:width .3s;width:0}
+
+/* Chat query pin */
+.chat-pin{width:28px;height:38px;position:relative;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.chat-pin::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:22px;background:#e63946;border-radius:50%;border:3px solid #fff}
+.chat-pin::after{content:'';position:absolute;top:18px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:16px solid #e63946}
+
+/* Leaflet popup override */
+.leaflet-popup-content-wrapper{background:#0c1225;border:1px solid #1a2840;border-radius:8px;color:#e0e0e8;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+.leaflet-popup-tip{background:#0c1225}
+.leaflet-popup-content{margin:10px 14px;font-size:11px;line-height:1.6;min-width:180px}
+.leaflet-popup-content .pt{font-weight:700;color:#00e5a0;margin-bottom:6px;font-size:12px}
+.leaflet-popup-content .pf{display:flex;justify-content:space-between;gap:12px;margin-bottom:2px}
+.leaflet-popup-content .pf .pl{color:#6b6b80;font-size:10px;text-transform:uppercase;letter-spacing:.4px;flex-shrink:0}
+.leaflet-popup-content .pf .pv{color:#e0e0e8;font-weight:600;text-align:right;word-break:break-all}
+.leaflet-popup-content a{color:#00b4d8;text-decoration:none;font-size:10px}
+.leaflet-popup-content a:hover{text-decoration:underline}
+.leaflet-popup-close-button{color:#6b6b80!important}
+
+/* ── Mobile ────────────────────────────────────────────────────── */
+@media (max-width:640px){
+  /* Header: hide secondary stats, keep title + count */
+  .hdr .s:not(:first-of-type),.hdr .p{display:none}
+  .hdr{padding:8px 12px}
+
+  /* Nav: bigger touch targets */
+  .nav{right:12px;top:10px}
+  .nav button{padding:10px 18px;font-size:13px;min-height:44px}
+
+  /* Panels become full-width bottom sheets */
+  .rpanel{
+    width:100%;top:auto;left:0;right:0;bottom:0;
+    height:72vh;max-height:72vh;
+    border-left:none;border-top:1px solid #2e2e4e;
+    border-radius:18px 18px 0 0;
+    padding:0 16px 16px;
+    padding-bottom:max(16px,env(safe-area-inset-bottom));
+  }
+  /* Drag handle */
+  .rpanel::before{
+    content:'';display:block;width:40px;height:4px;
+    background:#2e2e4e;border-radius:2px;
+    margin:12px auto 14px;flex-shrink:0;
+  }
+  .rpanel .ph{margin-bottom:6px}
+
+  /* Inputs: 16px prevents iOS auto-zoom */
+  .ci textarea,.si input{font-size:16px !important;padding:10px}
+  .ci button,.si button{padding:12px 14px;font-size:13px;min-height:44px}
+
+  /* Layers: compact, won't overlap stats (stats hidden) */
+  .layers{
+    bottom:16px;left:12px;
+    min-width:0;width:auto;
+    padding:8px 12px;
+  }
+  .layers .lh{margin-bottom:6px}
+  .lrow{margin-bottom:4px}
+  .layer-grad,.layer-grad-lbl{display:none}
+
+  /* Stats: hide on mobile */
+  .stats{display:none}
+
+  /* Popup: full width friendly */
+  .leaflet-popup-content{min-width:0;width:calc(100vw - 80px);max-width:280px}
+}
+
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h1>BuildWise Data</h1><span class="p">|</span>
+  <span class="s">NYC Underground</span><span class="p">|</span>
+  <span class="s"><b id="dot-cnt">0</b> locations loaded</span>
+</div>
+
+<div class="nav">
+  <button id="btn-3d" onclick="open3D()">3D ↗</button>
+  <button id="btn-chat" onclick="togglePanel('chat')">Chat</button>
+  <button id="btn-search" onclick="togglePanel('search')">Search</button>
+</div>
+
+<!-- Chat panel -->
+<div class="rpanel" id="pnl-chat">
+  <div class="ph">
+    <h2>Geotech Expert</h2>
+    <button onclick="togglePanel('chat')">&#x2715;</button>
+  </div>
+  <div class="chat-loc" id="chat-loc">Click map to set location context</div>
+  <div class="msgs" id="msgs">
+    <div class="msg a">Ask me anything about NYC subsurface conditions — bedrock depth, groundwater, soil type, pile design, or specific borings at an address. Click the map to focus on a location.</div>
+  </div>
+  <div class="ci">
+    <textarea id="chat-in" rows="2" placeholder="e.g. How deep is bedrock at 425 Park Ave?"></textarea>
+    <button id="chat-btn" onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<!-- Search panel -->
+<div class="rpanel" id="pnl-search">
+  <div class="ph">
+    <h2>Document Search</h2>
+    <button onclick="togglePanel('search')">&#x2715;</button>
+  </div>
+  <div class="si">
+    <input id="srch-in" type="text" placeholder="Search geotech reports, borings..." onkeydown="if(event.key==='Enter')doSearch()">
+    <button id="srch-btn" onclick="doSearch()">Go</button>
+  </div>
+  <div class="scount" id="srch-count"></div>
+  <div class="sresults" id="srch-res"><div class="sempty">Search across 380,000 document chunks · 96,000 reports</div></div>
+</div>
+
+<!-- Layer control -->
+<div class="layers">
+  <div class="lh">Layers</div>
+  <label class="lrow">
+    <input type="checkbox" id="lyr-borings" checked onchange="toggleLayer('borings',this.checked)">
+    <span class="ldot" style="background:#00e5a0"></span>
+    <span class="lname">Borings &amp; Reports</span>
+    <span class="lcnt" id="lc-borings">–</span>
+  </label>
+  <label class="lrow">
+    <input type="checkbox" id="lyr-obs" onchange="toggleLayer('obs',this.checked)">
+    <span class="ldot" style="background:#ffd166"></span>
+    <span class="lname">Measured Obs.</span>
+    <span class="lcnt" id="lc-obs">–</span>
+  </label>
+  <label class="lrow">
+    <input type="checkbox" id="lyr-krig" onchange="toggleLayer('krig',this.checked)">
+    <span class="lrect" style="background:linear-gradient(90deg,#06d6a0,#ffd166,#ff4757)"></span>
+    <span class="lname">Kriging Grid</span>
+    <span class="lcnt" id="lc-krig">–</span>
+  </label>
+  <div id="krig-legend" style="display:none;margin-top:6px;padding-top:6px;border-top:1px solid #1a2840">
+    <div class="layer-grad" style="background:linear-gradient(to right,#06d6a0,#ffd166,#ff4757)"></div>
+    <div class="layer-grad-lbl"><span>0 ft</span><span>Bedrock depth</span><span>200+ ft</span></div>
+  </div>
+</div>
+
+<div class="stats">
+  <b>112,227</b> geotech observations<br>
+  <b>380,953</b> embedded chunks<br>
+  <b>38,925</b> kriging cells<br>
+  <b>96,549</b> geotech documents
+</div>
+
+<div class="prog"><div class="pb" id="pb"></div></div>
+<div id="map"></div>
+
+<script>
+var SB='https://dvuesyuthwfyclapaviv.supabase.co';
+var AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dWVzeXV0aHdmeWNsYXBhdml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwMDY4ODQsImV4cCI6MjA4NDU4Mjg4NH0.BarPXD9CD4eW_PVq6KefDT5sFekDKcsUWCSRYlngKEA';
+
+var map=L.map('map',{center:[40.728,-73.985],zoom:12,zoomControl:false,maxZoom:22});
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:22,maxNativeZoom:19,attribution:'© CartoDB'}).addTo(map);
+
+var canvas=L.canvas({padding:.5});
+var boringGrp=L.layerGroup().addTo(map);
+var obsGrp=L.layerGroup();
+var krigGrp=L.layerGroup();
+var srchPins=L.layerGroup().addTo(map);
+
+var chatLat=null,chatLng=null,chatPin=null;
+var obsLoaded=false,krigLoaded=false;
+
+var CAT_COLOR=['#00e5a0','#00b4d8','#ffd166','#06d6a0','#a8dadc','#ff8c42','#e63946','#7d90b0','#555'];
+var CAT_LABEL=['TR4 Boring','TR1 Boring','Geotech Report','Boring Log','Percolation','Soil Bearing','TR5 Well','Survey','Other'];
+
+function ah(){return{apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'application/json'}}
+function jh(){return{apikey:AK,Authorization:'Bearer '+AK,'Accept':'application/json'}}
+
+// ── Observations (112k) ─────────────────────────────────────────
+var totalBorings=0;
+var OBS_DEPTH_MIN=0,OBS_DEPTH_MAX=200;
+function loadBorings(){
+  // Fire 8 pages in parallel, then next batch — ~8x faster than sequential
+  var pageSize=1000,maxRows=120000,concurrency=8;
+  var baseUrl=SB+'/rest/v1/geotech_observations?select=latitude,longitude,bedrock_depth_ft,groundwater_depth_ft,job_no,bin'
+    +'&latitude=not.is.null&order=id&limit='+pageSize;
+  function addPage(data){
+    data.forEach(function(p){
+      if(!p.latitude||!p.longitude)return;
+      var c=p.bedrock_depth_ft!=null?depthColor(+p.bedrock_depth_ft,OBS_DEPTH_MIN,OBS_DEPTH_MAX):'#4466aa';
+      var m=L.circleMarker([p.latitude,p.longitude],{
+        renderer:canvas,radius:3,color:'transparent',fillColor:c,fillOpacity:.7,weight:0
+      });
+      m.on('click',function(e){showObsPopup(e.latlng,p)});
+      boringGrp.addLayer(m);
+    });
+    totalBorings+=data.length;
+    document.getElementById('dot-cnt').textContent=totalBorings.toLocaleString();
+    document.getElementById('lc-borings').textContent=totalBorings.toLocaleString();
+    setProgress(Math.min(95,Math.round(totalBorings/maxRows*95)));
+  }
+  function fetchWithTimeout(url,opts,ms){
+    var ctrl=new AbortController();
+    var tid=setTimeout(function(){ctrl.abort();},ms||30000);
+    return fetch(url,Object.assign({},opts,{signal:ctrl.signal}))
+      .then(function(r){clearTimeout(tid);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .catch(function(e){clearTimeout(tid);throw e;});
+  }
+  function loadBatch(startPage){
+    if(totalBorings>=maxRows)return;
+    var reqs=[];
+    for(var i=0;i<concurrency;i++){
+      var offset=(startPage+i)*pageSize;
+      if(offset>=maxRows)break;
+      reqs.push(fetchWithTimeout(baseUrl+'&offset='+offset,{headers:jh()},30000).catch(function(e){console.error('borings page',e);return[];}));
+    }
+    if(!reqs.length)return;
+    Promise.all(reqs).then(function(results){
+      var anyGot=false;
+      results.forEach(function(data){
+        if(!Array.isArray(data)||!data.length)return;
+        addPage(data);
+        anyGot=true;
+      });
+      if(anyGot&&totalBorings<maxRows)loadBatch(startPage+concurrency);
+      else setProgress(100,true);
+    }).catch(function(e){console.error('borings batch',startPage,e)});
+  }
+  loadBatch(0);
+}
+
+var R2_DEV='https://buildnyc.ai/pdf/';
+function r2Url(path){return path?R2_DEV+path.replace(/^r2:\/\/[^\/]+\//,''):null;}
+
+function showObsPopup(latlng,p){
+  var h='<div class="pt">Geotech Observation</div>';
+  if(p.bedrock_depth_ft!=null)h+='<div class="pf"><span class="pl">Bedrock depth</span><span class="pv">'+Number(p.bedrock_depth_ft).toFixed(1)+' ft</span></div>';
+  if(p.groundwater_depth_ft!=null)h+='<div class="pf"><span class="pl">Groundwater</span><span class="pv">'+Number(p.groundwater_depth_ft).toFixed(1)+' ft</span></div>';
+  if(p.job_no)h+='<div class="pf"><span class="pl">Job</span><span class="pv">'+escH(p.job_no)+'</span></div>';
+  if(p.bin)h+='<div class="pf"><span class="pl">BIN</span><span class="pv">'+escH(p.bin)+'</span></div>';
+  h+='<div id="obs-pdf-link"></div>';
+  var pop=L.popup({className:'',maxWidth:260}).setLatLng(latlng).setContent(h).openOn(map);
+  chatLat=latlng.lat;chatLng=latlng.lng;
+  document.getElementById('chat-loc').textContent='Context: '+chatLat.toFixed(5)+', '+chatLng.toFixed(5);
+  // Async: fetch PDF path from unified_geotech_documents
+  if(p.job_no){
+    var pdfCtrl=new AbortController();
+    var pdfTid=setTimeout(function(){pdfCtrl.abort();},30000);
+    fetch(SB+'/rest/v1/unified_geotech_documents?select=pdf_storage_path,form_name&job_no=eq.'+encodeURIComponent(p.job_no)+'&pdf_storage_path=not.is.null&limit=1',{headers:jh(),signal:pdfCtrl.signal})
+    .then(function(r){clearTimeout(pdfTid);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(rows){
+      var el=document.getElementById('obs-pdf-link');
+      if(!el)return;
+      if(rows&&rows.length&&rows[0].pdf_storage_path){
+        var url=r2Url(rows[0].pdf_storage_path);
+        // Build anchor via DOM to prevent XSS from malformed storage paths
+        var a=document.createElement('a');
+        a.href=(url.startsWith('https://')?url:'');
+        a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open PDF ↗';
+        el.innerHTML='<br>';el.appendChild(a);
+      }else{
+        el.innerHTML='<br><a href="https://a810-bisweb.nyc.gov/bisweb/JobsQueryByNumberServlet?passjobnumber='+encodeURIComponent(p.job_no)+'" target="_blank">View in BIS ↗</a>';
+      }
+    }).catch(function(e){clearTimeout(pdfTid);if(e.name!=='AbortError')console.error('pdf lookup',e);});
+  }
+}
+
+// ── Measured observations ────────────────────────────────────────
+function depthColor(d,mn,mx){
+  var t=Math.max(0,Math.min(1,(d-mn)/(mx-mn||1)));
+  var r,g,b;
+  if(t<.5){var s=t/.5;r=Math.round(s*255);g=Math.round(209-s*50);b=Math.round(160-s*160)}
+  else{var s=(t-.5)/.5;r=255;g=Math.round(159-s*159);b=0}
+  return'rgb('+r+','+g+','+b+')';
+}
+
+function loadObs(){
+  if(obsLoaded)return;obsLoaded=true;
+  var pageSize=1000,totalObs=0,maxObs=50000;
+  var baseUrl=SB+'/rest/v1/geotech_observations?select=latitude,longitude,bedrock_depth_ft,groundwater_depth_ft,job_no,bin'
+    +'&bedrock_depth_ft=not.is.null&latitude=not.is.null&order=id&limit='+pageSize;
+  function addObsPage(data){
+    data.forEach(function(p){
+      if(!p.latitude||!p.longitude)return;
+      var c=depthColor(+p.bedrock_depth_ft,OBS_DEPTH_MIN,OBS_DEPTH_MAX);
+      var m=L.circleMarker([p.latitude,p.longitude],{
+        renderer:canvas,radius:4,color:'rgba(0,0,0,.4)',fillColor:c,fillOpacity:.85,weight:1
+      });
+      var tip='Bedrock: '+Number(p.bedrock_depth_ft).toFixed(1)+'ft'+(p.groundwater_depth_ft?' · GW: '+Number(p.groundwater_depth_ft).toFixed(1)+'ft':'')+(p.job_no?' · '+p.job_no:'');
+      m.bindTooltip(tip,{sticky:true,offset:[8,0]});
+      obsGrp.addLayer(m);
+    });
+    totalObs+=data.length;
+    document.getElementById('lc-obs').textContent=totalObs.toLocaleString();
+  }
+  function loadObsPage(offset){
+    if(totalObs>=maxObs)return;
+    var ctrl=new AbortController();
+    var tid=setTimeout(function(){ctrl.abort();},30000);
+    fetch(baseUrl+'&offset='+offset,{headers:jh(),signal:ctrl.signal})
+    .then(function(r){clearTimeout(tid);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(data){
+      if(!Array.isArray(data)||!data.length)return;
+      addObsPage(data);
+      if(data.length===pageSize&&totalObs<maxObs)loadObsPage(offset+pageSize);
+    }).catch(function(e){clearTimeout(tid);if(e.name!=='AbortError')console.error('obs',e);});
+  }
+  loadObsPage(0);
+}
+
+// ── Kriging grid ─────────────────────────────────────────────────
+var HALF=0.00125;
+var totalKrig=0;
+function loadKrig(){
+  if(krigLoaded)return;krigLoaded=true;
+  var pageSize=1000,maxRows=15000;
+  var baseUrl=SB+'/rest/v1/geotech_grid?select=latitude,longitude,pred_bedrock_depth_ft,pred_groundwater_depth_ft,pred_fill_depth_ft,surficial_geology_code'
+    +'&is_land=eq.true&pred_bedrock_depth_ft=not.is.null&order=id&limit='+pageSize;
+  function addKrigPage(data){
+    data.forEach(function(p){
+      if(!p.latitude||!p.longitude)return;
+      var d=+p.pred_bedrock_depth_ft;
+      var c=depthColor(d,0,200);
+      var bounds=[[p.latitude-HALF,p.longitude-HALF],[p.latitude+HALF,p.longitude+HALF]];
+      var r=L.rectangle(bounds,{color:'transparent',fillColor:c,fillOpacity:.55,weight:0,interactive:true});
+      r.on('click',function(e){showKrigPopup(e.latlng,p)});
+      krigGrp.addLayer(r);
+    });
+    totalKrig+=data.length;
+    document.getElementById('lc-krig').textContent=totalKrig.toLocaleString();
+  }
+  function loadKrigPage(offset){
+    var ctrl=new AbortController();
+    var tid=setTimeout(function(){ctrl.abort();},30000);
+    fetch(baseUrl+'&offset='+offset,{headers:jh(),signal:ctrl.signal})
+    .then(function(r){clearTimeout(tid);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(data){
+      if(!Array.isArray(data)||!data.length)return;
+      addKrigPage(data);
+      if(data.length===pageSize&&totalKrig<maxRows)loadKrigPage(offset+pageSize);
+    }).catch(function(e){clearTimeout(tid);if(e.name!=='AbortError')console.error('krig page',offset,e);});
+  }
+  loadKrigPage(0);
+}
+
+function showKrigPopup(latlng,p){
+  var h='<div class="pt">Kriging Prediction</div>';
+  h+='<div class="pf"><span class="pl">Bedrock depth</span><span class="pv">'+Number(p.pred_bedrock_depth_ft).toFixed(1)+' ft</span></div>';
+  if(p.pred_groundwater_depth_ft)h+='<div class="pf"><span class="pl">Groundwater</span><span class="pv">'+Number(p.pred_groundwater_depth_ft).toFixed(1)+' ft</span></div>';
+  if(p.pred_fill_depth_ft)h+='<div class="pf"><span class="pl">Fill depth</span><span class="pv">'+Number(p.pred_fill_depth_ft).toFixed(1)+' ft</span></div>';
+  if(p.surficial_geology_code)h+='<div class="pf"><span class="pl">Geology</span><span class="pv">'+p.surficial_geology_code+'</span></div>';
+  L.popup({className:'',maxWidth:280}).setLatLng(latlng).setContent(h).openOn(map);
+  chatLat=latlng.lat;chatLng=latlng.lng;
+  document.getElementById('chat-loc').textContent='Context: '+chatLat.toFixed(5)+', '+chatLng.toFixed(5);
+}
+
+// ── Layer toggles ────────────────────────────────────────────────
+function toggleLayer(name,on){
+  if(name==='borings'){if(on)map.addLayer(boringGrp);else map.removeLayer(boringGrp)}
+  if(name==='obs'){
+    if(on){loadObs();map.addLayer(obsGrp)}else map.removeLayer(obsGrp);
+  }
+  if(name==='krig'){
+    if(on){loadKrig();map.addLayer(krigGrp)}else map.removeLayer(krigGrp);
+    document.getElementById('krig-legend').style.display=on?'block':'none';
+  }
+}
+
+// ── Panel toggle ────────────────────────────────────────────────
+function togglePanel(name){
+  var chat=document.getElementById('pnl-chat');
+  var srch=document.getElementById('pnl-search');
+  var bc=document.getElementById('btn-chat');
+  var bs=document.getElementById('btn-search');
+  if(name==='chat'){
+    var open=chat.classList.toggle('open');
+    srch.classList.remove('open');
+    bc.classList.toggle('on',open);
+    bs.classList.remove('on');
+  } else {
+    var open=srch.classList.toggle('open');
+    chat.classList.remove('open');
+    bs.classList.toggle('on',open);
+    bc.classList.remove('on');
+  }
+}
+
+// ── Map click → chat context ─────────────────────────────────────
+map.on('click',function(e){
+  chatLat=e.latlng.lat;chatLng=e.latlng.lng;
+  document.getElementById('chat-loc').textContent='Context: '+chatLat.toFixed(5)+', '+chatLng.toFixed(5);
+});
+
+// ── Chat query pin ───────────────────────────────────────────────
+var pinIcon=L.divIcon({className:'',html:'<div class="chat-pin"></div>',iconSize:[28,38],iconAnchor:[14,38],popupAnchor:[0,-38]});
+function setChatPin(lat,lng){
+  if(chatPin){map.removeLayer(chatPin)}
+  chatPin=L.marker([lat,lng],{icon:pinIcon,zIndexOffset:9000}).addTo(map);
+  map.flyTo([lat,lng],Math.max(map.getZoom(),15),{animate:true,duration:0.8});
+}
+
+// ── Chat ─────────────────────────────────────────────────────────
+function sendChat(){
+  var inp=document.getElementById('chat-in');
+  var q=inp.value.trim();if(!q)return;
+  var btn=document.getElementById('chat-btn');
+  btn.disabled=true;inp.value='';
+  if(chatPin){map.removeLayer(chatPin);chatPin=null}
+  appendMsg('u',escH(q));
+  var aDiv=document.createElement('div');aDiv.className='msg a';
+  aDiv.innerHTML='<span style="color:#6b6b80">●●●</span>';
+  document.getElementById('msgs').appendChild(aDiv);
+  document.getElementById('msgs').scrollTop=99999;
+  var body={question:q};
+  if(chatLat!=null){body.lat=chatLat;body.lng=chatLng}
+  var ansText='';
+  var chatCtrl=new AbortController();
+  var chatTid=setTimeout(function(){chatCtrl.abort();},30000);
+  fetch(SB+'/functions/v1/geotech-chat',{method:'POST',headers:ah(),body:JSON.stringify(body),signal:chatCtrl.signal})
+  .then(function(response){
+    clearTimeout(chatTid);
+    if(!response.ok){aDiv.className='msg a err';aDiv.innerHTML='Error: HTTP '+response.status;btn.disabled=false;return;}
+    var reader=response.body.getReader(),decoder=new TextDecoder(),buf='';
+    function pump(){
+      return reader.read().then(function(result){
+        if(result.done){btn.disabled=false;return}
+        buf+=decoder.decode(result.value,{stream:true});
+        var parts=buf.split('\n\n');buf=parts.pop()||'';
+        parts.forEach(function(part){
+          if(!part.startsWith('data: '))return;
+          try{
+            var d=JSON.parse(part.slice(6));
+            if(d.type==='delta'){ansText+=d.text;aDiv.innerHTML=md(ansText);document.getElementById('msgs').scrollTop=99999}
+            else if(d.type==='done'){btn.disabled=false;if(d.lat&&d.lng){chatLat=d.lat;chatLng=d.lng;document.getElementById('chat-loc').textContent='Context: '+(d.address||chatLat.toFixed(5)+', '+chatLng.toFixed(5));setChatPin(chatLat,chatLng)}}
+            else if(d.type==='error'){aDiv.className='msg a err';aDiv.innerHTML='Error: '+escH(d.error);btn.disabled=false}
+          }catch(e){}
+        });
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(function(e){
+    clearTimeout(chatTid);
+    aDiv.className='msg a err';
+    aDiv.innerHTML=e.name==='AbortError'?'Request timed out. Please try again.':'Error: '+escH(e.message);
+    btn.disabled=false;
+  });
+}
+function appendMsg(cls,html,id){
+  var el=document.getElementById('msgs');
+  var d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;if(id)d.id=id;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+function rmMsg(id){var el=document.getElementById(id);if(el)el.remove()}
+document.getElementById('chat-in').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
+
+// ── Search ───────────────────────────────────────────────────────
+function renderDocs(docs){
+  var res=document.getElementById('srch-res');
+  if(!docs||!docs.length){res.innerHTML='<div class="sempty">No documents found</div>';return}
+  res.innerHTML='';
+  docs.forEach(function(doc,i){
+    var card=document.createElement('div');
+    var hasgeo=doc.latitude&&doc.longitude;
+    card.className='rcard'+(hasgeo?' geo':'');
+    var title=doc.title||doc.job_number||doc.filename||('Result '+(i+1));
+    var meta=[(doc.job_number?'Job '+doc.job_number:''),doc.bin?'BIN '+doc.bin:''].filter(Boolean).join(' · ');
+    var snip=(doc.snippet||doc.content||'');
+    // snippet may contain <mark> tags from ts_headline — render as HTML
+    var snipHtml=snip?'<div class="rs">'+snip+'</div>':'';
+    var links='';
+    if(doc.pdf_url&&doc.pdf_url.startsWith('https://'))links+='<a href="'+escH(doc.pdf_url)+'" target="_blank" rel="noopener noreferrer">PDF</a>';
+    card.innerHTML='<div class="rt">'+escH(title)+'</div>'+(meta?'<div class="rm">'+escH(meta)+'</div>':'')+snipHtml+(links?'<div class="rl">'+links+'</div>':'');
+    if(hasgeo)card.onclick=function(){
+      map.setView([doc.latitude,doc.longitude],16);
+      L.circleMarker([doc.latitude,doc.longitude],{radius:8,color:'#00b4d8',fillColor:'#00b4d8',fillOpacity:.3,weight:2}).bindTooltip(escH(title)).addTo(srchPins);
+    };
+    res.appendChild(card);
+  });
+}
+var searchSeq=0,searchCtrl=null;
+function doSearch(){
+  var q=document.getElementById('srch-in').value.trim();if(!q)return;
+  var btn=document.getElementById('srch-btn');btn.disabled=true;
+  var res=document.getElementById('srch-res'),cnt=document.getElementById('srch-count');
+  res.innerHTML='<div class="sempty"><em>Searching…</em></div>';
+  cnt.textContent='';srchPins.clearLayers();
+  // Cancel any in-flight search
+  if(searchCtrl){searchCtrl.abort();}
+  var ctrl=new AbortController();searchCtrl=ctrl;
+  var seq=++searchSeq;
+  var body={query:q,limit:100};
+  if(chatLat){body.lat=chatLat;body.lng=chatLng;body.radius=25000}
+  var tid=setTimeout(function(){ctrl.abort();},30000);
+  fetch(SB+'/functions/v1/search',{method:'POST',headers:ah(),body:JSON.stringify(body),signal:ctrl.signal})
+  .then(function(r){clearTimeout(tid);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(function(d){
+    if(seq!==searchSeq)return; // stale response — a newer search is running
+    var docs=d.documents||[];
+    cnt.textContent=docs.length?docs.length+' documents found':'';
+    renderDocs(docs);
+    // Auto-light all geo results on map
+    docs.forEach(function(doc){
+      if(!doc.latitude||!doc.longitude)return;
+      var title=doc.form_name||doc.job_number||'Doc';
+      L.circleMarker([doc.latitude,doc.longitude],{
+        radius:7,color:'#00e5a0',fillColor:'#00e5a0',fillOpacity:.35,weight:2
+      }).bindTooltip(escH('Job '+doc.job_number+' · '+title),{sticky:true}).addTo(srchPins);
+    });
+    if(docs.length){
+      // Fit map to results
+      var latlngs=docs.filter(function(d){return d.latitude&&d.longitude}).map(function(d){return[d.latitude,d.longitude]});
+      if(latlngs.length)map.fitBounds(L.latLngBounds(latlngs),{padding:[40,40],maxZoom:15});
+    }
+  }).catch(function(e){
+    clearTimeout(tid);
+    if(e.name==='AbortError')return;
+    if(seq===searchSeq)res.innerHTML='<div class="sempty">Error: '+escH(e.message)+'</div>';
+  })
+  .finally(function(){if(seq===searchSeq)btn.disabled=false;});
+}
+
+// ── Helpers ──────────────────────────────────────────────────────
+function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function md(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/\n/g,'<br>')}
+function setProgress(pct,done){
+  var pb=document.getElementById('pb');
+  pb.style.width=pct+'%';
+  if(done)setTimeout(function(){pb.parentElement.style.display='none'},600);
+}
+
+function open3D(){
+  window.open('https://buildnyc.ai/3d','_blank');
+}
+
+// ── Boot ─────────────────────────────────────────────────────────
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.getElementById('pnl-chat').classList.remove('open');document.getElementById('pnl-search').classList.remove('open');document.getElementById('btn-chat').classList.remove('on');document.getElementById('btn-search').classList.remove('on')}});
+loadBorings();
+</script>
+</body>
+</html>

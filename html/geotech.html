@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYC Subsurface Intelligence · buildnyc.ai</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#1e293b;border-radius:4px}
+body{font-family:'DM Sans',sans-serif;background:#0a0e17;color:#e2e8f0;overflow:hidden;height:100vh}
+#map{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;background:#0a0e17}
+.leaflet-control-zoom a{background:#161d2e!important;color:#94a3b8!important;border-color:#1e293b!important}
+.leaflet-control-zoom a:hover{background:#1e293b!important;color:#e2e8f0!important}
+.leaflet-control-attribution{background:rgba(10,14,23,0.8)!important;color:#475569!important;font-size:10px!important}
+.leaflet-control-attribution a{color:#64748b!important}
+/* Header */
+#header{position:absolute;top:0;left:0;right:0;z-index:1000;background:linear-gradient(180deg,rgba(10,14,23,0.97) 0%,rgba(10,14,23,0.88) 60%,transparent 100%);padding:16px 24px 32px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#header>*{pointer-events:auto}
+.brand{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:3px;color:#f97316}
+.htitle{font-size:22px;font-weight:700;color:#f1f5f9;letter-spacing:-0.5px}
+.sub{font-size:11px;color:#64748b;margin-top:2px}
+.pills{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.pill{background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.25);color:#fb923c;padding:2px 9px;border-radius:20px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500}
+.pill.krig{background:rgba(99,102,241,0.15);border-color:rgba(99,102,241,0.35);color:#a5b4fc}
+#chat-toggle{border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.12);color:#a78bfa;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;margin-top:4px}
+#chat-toggle.active{background:rgba(139,92,246,0.3)}
+/* Sidebar */
+#sidebar{position:absolute;bottom:20px;left:20px;z-index:1000;background:rgba(15,20,33,0.94);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:14px 16px;width:270px;max-height:calc(100vh - 150px);overflow-y:auto}
+.slabel{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#475569;margin-bottom:8px}
+.ssection{margin-bottom:14px}.ssection:last-child{margin-bottom:0}
+.cat-row{display:flex;align-items:center;padding:5px 7px;border-radius:7px;margin-bottom:1px;cursor:pointer;user-select:none;transition:all 0.15s}
+.cat-row:hover{background:rgba(255,255,255,0.04)}.cat-row.off{opacity:0.2}
+.cat-dot{width:9px;height:9px;border-radius:50%;margin-right:9px;flex-shrink:0}
+.cat-name{font-size:11px;font-weight:500;color:#cbd5e1;flex:1}
+.cat-count{font-family:'JetBrains Mono',monospace;font-size:10px;color:#64748b}
+.boro-row{display:flex;align-items:center;padding:3px 7px;margin-bottom:1px}
+.boro-name{font-size:11px;color:#94a3b8;font-weight:500;min-width:65px}
+.boro-bar-w{flex:1;margin:0 8px;height:3px;background:rgba(255,255,255,0.04);border-radius:2px;overflow:hidden}
+.boro-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,#f97316,#fb923c)}
+.boro-val{font-family:'JetBrains Mono',monospace;font-size:10px;color:#64748b;min-width:32px;text-align:right}
+/* Kriging layer controls */
+.layer-btns{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.lbtn{flex:1;min-width:60px;padding:5px 4px;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:#64748b;border-radius:6px;cursor:pointer;letter-spacing:0.5px;transition:all 0.15s}
+.lbtn:hover{background:rgba(99,102,241,0.1);color:#a5b4fc}
+.lbtn.active{background:rgba(99,102,241,0.2);border-color:rgba(99,102,241,0.4);color:#c7d2fe}
+.band-btns{display:flex;gap:4px;margin-bottom:10px}
+.bbtn{flex:1;padding:4px;font-size:10px;font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);color:#64748b;border-radius:5px;cursor:pointer;transition:all 0.15s}
+.bbtn:hover{color:#94a3b8}.bbtn.active{background:rgba(249,115,22,0.15);border-color:rgba(249,115,22,0.3);color:#fb923c}
+.ctrl-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ctrl-lbl{font-size:10px;color:#475569;font-family:'JetBrains Mono',monospace;min-width:48px}
+#opacity-slider{flex:1;-webkit-appearance:none;height:3px;background:rgba(255,255,255,0.1);border-radius:2px;outline:none;cursor:pointer}
+#opacity-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#6366f1;border-radius:50%}
+.vis-btn{padding:3px 9px;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:700;background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);color:#86efac;border-radius:5px;cursor:pointer;letter-spacing:1px}
+.vis-btn.off{background:rgba(100,116,139,0.1);border-color:rgba(100,116,139,0.2);color:#475569}
+.grid-status{font-size:10px;color:#64748b;font-family:'JetBrains Mono',monospace;margin-bottom:8px;min-height:14px}
+.boring-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0;margin-bottom:2px}
+.boring-toggle-lbl{font-size:11px;color:#94a3b8}
+.boring-vis-btn{padding:2px 8px;font-size:9px;font-family:'JetBrains Mono',monospace;font-weight:700;background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.25);color:#fb923c;border-radius:4px;cursor:pointer;letter-spacing:1px}
+.boring-vis-btn.off{background:rgba(100,116,139,0.1);border-color:rgba(100,116,139,0.15);color:#475569}
+/* Doc panel */
+#doc-panel{position:absolute;bottom:20px;left:305px;z-index:1000;background:rgba(12,16,28,0.96);backdrop-filter:blur(16px);border:1px solid rgba(249,115,22,0.2);border-radius:14px;width:360px;max-height:calc(100vh - 150px);display:none;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,0.5)}
+#doc-panel.open{display:flex}
+.dp-header{padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:flex-start}
+.dp-addr{font-size:14px;font-weight:600;color:#f1f5f9}.dp-meta{font-size:11px;color:#64748b;margin-top:2px}
+.dp-close{background:none;border:none;color:#64748b;font-size:16px;cursor:pointer;padding:4px}
+.dp-list{flex:1;overflow-y:auto;padding:8px 16px 14px}
+.dp-item{padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)}.dp-item:last-child{border:none}
+.dp-type{font-size:12px;font-weight:600;color:#cbd5e1}
+.dp-job-row{display:flex;gap:8px;margin-top:2px;align-items:center;flex-wrap:wrap}
+.dp-job{font-family:'JetBrains Mono',monospace;font-size:10px;color:#64748b}
+.dp-badge{font-size:9px;color:#475569;background:rgba(255,255,255,0.05);padding:1px 5px;border-radius:4px}
+.dp-pdf{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#38bdf8;text-decoration:none;font-weight:500}.dp-pdf:hover{color:#7dd3fc}
+.dp-loading{color:#64748b;font-size:12px;padding:24px;text-align:center}
+/* Subsurface prediction panel */
+#sub-panel{position:absolute;bottom:20px;left:305px;z-index:999;background:rgba(10,14,23,0.97);backdrop-filter:blur(20px);border:1px solid rgba(99,102,241,0.3);border-radius:14px;width:340px;display:none;flex-direction:column;box-shadow:0 12px 48px rgba(0,0,0,0.6)}
+#sub-panel.open{display:flex}
+.sp-header{padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:flex-start}
+.sp-title{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:#6366f1;text-transform:uppercase;margin-bottom:3px}
+.sp-coords{font-size:12px;color:#94a3b8;font-family:'JetBrains Mono',monospace}
+.sp-close{background:none;border:none;color:#64748b;font-size:16px;cursor:pointer;padding:4px;margin-left:8px}
+.sp-body{padding:14px 16px}
+.sp-prop{margin-bottom:14px}
+.sp-prop:last-child{margin-bottom:0}
+.sp-prop-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.sp-prop-name{font-size:11px;font-weight:600;color:#cbd5e1;letter-spacing:0.3px}
+.sp-prop-val{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:#f1f5f9}
+.sp-prop-unit{font-size:10px;color:#64748b;margin-left:2px}
+.sp-bar-track{position:relative;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;margin-bottom:4px}
+.sp-bar-range{position:absolute;top:0;bottom:0;border-radius:4px;opacity:0.85}
+.sp-bar-mean{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--bg2);border-radius:1px;box-shadow:0 0 4px rgba(255,255,255,0.6)}
+.sp-bar-labels{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;color:#475569}
+.sp-unavail{font-size:11px;color:#334155;font-style:italic;padding:4px 0}
+.sp-footer{padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:space-between}
+.sp-zone{font-size:10px;color:#64748b}
+.sp-version{font-family:'JetBrains Mono',monospace;font-size:9px;color:#334155}
+/* Legend */
+#legend{position:absolute;bottom:20px;right:20px;z-index:1000;background:rgba(15,20,33,0.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px 14px;min-width:190px}
+.leg-title{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:1.5px;color:#6366f1;text-transform:uppercase;margin-bottom:8px}
+#leg-canvas{display:block;border-radius:3px;margin-bottom:5px}
+.leg-ticks{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;color:#475569;margin-bottom:8px}
+.leg-hint{font-size:10px;color:#334155;border-top:1px solid rgba(255,255,255,0.04);padding-top:8px;line-height:1.4}
+/* Chat panel */
+#chat-panel{position:absolute;top:95px;right:20px;z-index:1000;background:rgba(12,16,28,0.96);backdrop-filter:blur(16px);border:1px solid rgba(139,92,246,0.2);border-radius:14px;width:420px;height:calc(100vh - 130px);display:none;flex-direction:column;box-shadow:0 12px 48px rgba(0,0,0,0.5)}
+#chat-panel.open{display:flex}
+.ch-header{padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.ch-title{font-size:15px;font-weight:700;color:#e2e8f0}.ch-sub{font-size:10px;color:#64748b;margin-top:2px}
+.ch-messages{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.msg-user{display:flex;justify-content:flex-end}.msg-asst{display:flex;justify-content:flex-start}
+.bubble-user{background:rgba(249,115,22,0.13);border:1px solid rgba(249,115,22,0.2);color:#f1f5f9;padding:8px 12px;border-radius:12px 12px 4px 12px;font-size:13px;max-width:85%;line-height:1.5;word-wrap:break-word}
+.bubble-asst{background:rgba(139,92,246,0.07);border:1px solid rgba(139,92,246,0.13);color:#cbd5e1;padding:10px 14px;border-radius:12px 12px 12px 4px;font-size:13px;max-width:90%;line-height:1.65;white-space:pre-wrap;word-wrap:break-word}
+.typing{color:#8b5cf6;font-style:italic;font-size:12px}
+.ch-input-wrap{padding:12px 16px;border-top:1px solid rgba(255,255,255,0.06);display:flex;gap:8px}
+.ch-input{flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 14px;color:#e2e8f0;font-size:13px;font-family:'DM Sans',sans-serif;outline:none}
+.ch-input:focus{border-color:rgba(139,92,246,0.3)}.ch-input::placeholder{color:#475569}
+.ch-send{background:rgba(139,92,246,0.2);border:1px solid rgba(139,92,246,0.3);color:#a78bfa;width:42px;border-radius:10px;font-size:18px;cursor:pointer}.ch-send:disabled{opacity:0.3}
+/* Loader */
+#loader{position:absolute;top:0;left:0;right:0;bottom:0;z-index:2000;background:#0a0e17;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.6s}
+#loader.done{opacity:0;pointer-events:none}
+.spinner{width:36px;height:36px;border:3px solid #1e293b;border-top-color:#6366f1;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader p{margin-top:14px;font-size:12px;color:#64748b;font-family:'JetBrains Mono',monospace}
+#load-sub{font-size:11px;color:#334155;font-family:'JetBrains Mono',monospace;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="loader">
+  <div class="spinner"></div>
+  <p id="load-msg">Loading subsurface intelligence...</p>
+  <p id="load-sub">112,220 NYC boring records · 38,925 kriging predictions</p>
+</div>
+<div id="header">
+  <div>
+    <div class="brand">NYC CONSTRUCTION INTELLIGENCE · buildnyc.ai</div>
+    <div class="htitle">Subsurface Intelligence Platform</div>
+    <div class="sub">Only platform with city-wide subsurface prediction at 200m resolution</div>
+    <div class="pills">
+      <span class="pill">112,220 borings</span>
+      <span class="pill">96,089 documents</span>
+      <span class="pill krig">38,925 kriging cells</span>
+      <span class="pill krig">200m resolution</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <a href="/3d" style="font-size:11px;font-weight:600;padding:7px 14px;background:rgba(64,128,224,.15);border:1px solid rgba(64,128,224,.35);color:#4080e0;text-decoration:none;letter-spacing:.04em;white-space:nowrap;transition:background .15s;" onmouseover="this.style.background='rgba(64,128,224,.25)'" onmouseout="this.style.background='rgba(64,128,224,.15)'">3D MODEL</a>
+    <button id="chat-toggle" onclick="toggleChat()">🪨 Geotech Expert</button>
+  </div>
+</div>
+
+<div id="sidebar">
+  <!-- Kriging layer controls -->
+  <div class="ssection">
+    <div class="slabel">Subsurface Layer</div>
+    <div class="grid-status" id="grid-status">Loading kriging grid...</div>
+    <div class="layer-btns" id="layer-btns">
+      <button class="lbtn active" onclick="setLayer('bedrock')">Bedrock</button>
+      <button class="lbtn" onclick="setLayer('groundwater')">Groundwater</button>
+      <button class="lbtn" onclick="setLayer('fill')">Fill</button>
+      <button class="lbtn" onclick="setLayer('uncertainty')">Uncertainty</button>
+    </div>
+    <div class="band-btns" id="band-btns">
+      <button class="bbtn active" onclick="setBand('mean')">Mean</button>
+      <button class="bbtn" onclick="setBand('p10')">P10</button>
+      <button class="bbtn" onclick="setBand('p90')">P90</button>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-lbl">Opacity</span>
+      <input type="range" id="opacity-slider" min="10" max="100" value="70" oninput="setOpacity(this.value/100)">
+      <button class="vis-btn" id="vis-btn" onclick="toggleGrid()">ON</button>
+    </div>
+    <div class="ctrl-row" style="margin-top:6px">
+      <span class="boring-toggle-lbl">Boring Locations</span>
+      <button class="boring-vis-btn" id="boring-vis-btn" onclick="toggleBorings()">ON</button>
+    </div>
+  </div>
+  <!-- Boring categories -->
+  <div class="ssection"><div class="slabel">Categories (click to filter)</div><div id="cat-list"></div></div>
+  <!-- Borough stats -->
+  <div class="ssection"><div class="slabel">Boroughs</div><div id="boro-list"></div></div>
+</div>
+
+<!-- Boring doc panel -->
+<div id="doc-panel">
+  <div class="dp-header">
+    <div><div class="dp-addr" id="dp-addr"></div><div class="dp-meta" id="dp-meta"></div></div>
+    <button class="dp-close" onclick="document.getElementById('doc-panel').classList.remove('open')">&#10005;</button>
+  </div>
+  <div class="dp-list" id="dp-list"></div>
+</div>
+
+<!-- Subsurface prediction panel -->
+<div id="sub-panel">
+  <div class="sp-header">
+    <div>
+      <div class="sp-title">Subsurface Prediction</div>
+      <div class="sp-coords" id="sp-coords">—</div>
+    </div>
+    <button class="sp-close" onclick="closeSubPanel()">&#10005;</button>
+  </div>
+  <div class="sp-body" id="sp-body"></div>
+  <div class="sp-footer">
+    <span class="sp-zone" id="sp-zone">—</span>
+    <span class="sp-version">Pipeline v4 · 0.002° grid</span>
+  </div>
+</div>
+
+<!-- Depth legend -->
+<div id="legend">
+  <div class="leg-title" id="leg-title">BEDROCK DEPTH (ft)</div>
+  <canvas id="leg-canvas" width="162" height="14"></canvas>
+  <div class="leg-ticks" id="leg-ticks"><span>0</span><span>25</span><span>50</span><span>80</span><span>120+</span></div>
+  <div class="leg-hint">Click anywhere for subsurface prediction</div>
+</div>
+
+<!-- Chat panel -->
+<div id="chat-panel">
+  <div class="ch-header">
+    <div class="ch-title">🪨 NYC Geotech Expert</div>
+    <div class="ch-sub">3,007 knowledge chunks · Building Code · FHWA · DOB</div>
+  </div>
+  <div class="ch-messages" id="ch-messages">
+    <div class="msg-asst"><div class="bubble-asst">I'm a geotechnical expert for NYC construction. Ask about soil conditions, foundations, boring logs, building code, piles, or DOB filings.</div></div>
+  </div>
+  <div class="ch-input-wrap">
+    <input class="ch-input" id="ch-input" placeholder="Ask about soil, foundations, code..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="ch-send" id="ch-send" onclick="sendChat()">&#8594;</button>
+  </div>
+</div>
+
+<div id="map"></div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+var SB = 'https://dvuesyuthwfyclapaviv.supabase.co';
+var SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dWVzeXV0aHdmeWNsYXBhdml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwMDY4ODQsImV4cCI6MjA4NDU4Mjg4NH0.BarPXD9CD4eW_PVq6KefDT5sFekDKcsUWCSRYlngKEA';
+var SBH = {'Content-Type':'application/json','apikey':SK,'Authorization':'Bearer '+SK};
+
+var CATS = [
+  {name:'TR4 - Borings',color:'#06b6d4',count:39867},
+  {name:'TR1 - Soil Insp.',color:'#f97316',count:14483},
+  {name:'Geotech Report',color:'#8b5cf6',count:11393},
+  {name:'Subsurface/Boring',color:'#3b82f6',count:7823},
+  {name:'Percolation',color:'#22c55e',count:5607},
+  {name:'Soil Bearing',color:'#eab308',count:2626},
+  {name:'TR5 - Piles',color:'#ef4444',count:990},
+  {name:'Site Plans',color:'#14b8a6',count:2834},
+  {name:'Other',color:'#64748b',count:4266}
+];
+var BOROS = [{n:'Brooklyn',c:30310},{n:'Queens',c:27967},{n:'Staten Island',c:21141},{n:'Manhattan',c:7308},{n:'Bronx',c:6689}];
+
+// Grid column indices in compact arrays
+// [0]=lat [1]=lng [2]=bedrock [3]=gw [4]=fill [5]=total [6]=bVar [7]=bp10 [8]=bp90 [9]=gp10 [10]=gp90 [11]=fp10 [12]=fp90 [13]=borough
+var G = {LAT:0,LNG:1,BR:2,GW:3,FL:4,TD:5,BVAR:6,BP10:7,BP90:8,GP10:9,GP90:10,FP10:11,FP90:12,BORO:13};
+
+// Color ramps: [stop_value, [r,g,b]]
+var RAMPS = {
+  bedrock: [[0,[34,197,94]],[20,[163,230,53]],[45,[234,179,8]],[75,[249,115,22]],[110,[239,68,68]],[999,[185,28,28]]],
+  groundwater: [[0,[30,58,138]],[5,[37,99,235]],[12,[96,165,250]],[20,[186,230,253]],[30,[220,252,231]],[999,[240,253,244]]],
+  fill: [[0,[74,222,128]],[3,[250,204,21]],[7,[251,146,60]],[12,[239,68,68]],[999,[185,28,28]]],
+  uncertainty: [[0,[99,102,241]],[50,[148,163,184]],[150,[51,65,85]],[999,[15,23,42]]]
+};
+
+var LAYER_CONFIG = {
+  bedrock:     {label:'BEDROCK DEPTH (ft)',    ticks:['0','25','50','80','120+'], max:120},
+  groundwater: {label:'GROUNDWATER DEPTH (ft)',ticks:['0','5','12','20','30+'],  max:30},
+  fill:        {label:'FILL DEPTH (ft)',       ticks:['0','3','7','12','15+'],   max:15},
+  uncertainty: {label:'PREDICTION UNCERTAINTY',ticks:['Low','','','','High'],    max:150}
+};
+
+var ZONES = [
+  ['Manhattan Schist Ridge',  40.695,40.88,-74.02,-73.92],
+  ['Brooklyn/Queens Glacial', 40.55, 40.74,-74.05,-73.70],
+  ['Bronx Mixed',             40.79, 40.92,-73.94,-73.75],
+  ['Staten Island',           40.49, 40.65,-74.27,-74.05]
+];
+
+// ── State ────────────────────────────────────────────────────────────────────
+var map, cv, drawn = [], on = new Set([0,1,2,3,4,5,6,7,8]);
+var allPts = [];
+var gridPts = [];     // compact grid arrays
+var gridIndex = {};   // spatial lookup: "lat_lng" -> grid array
+var krigingLayer;
+var activeLayer = 'bedrock';
+var activeBand  = 'mean';
+var gridVisible = true;
+var boringsVisible = true;
+var gridOpacity = 0.70;
+
+// ── Color helpers ────────────────────────────────────────────────────────────
+function lerp3(c1, c2, t) {
+  return [c1[0]+(c2[0]-c1[0])*t, c1[1]+(c2[1]-c1[1])*t, c1[2]+(c2[2]-c1[2])*t];
+}
+
+function rampColor(val, stops) {
+  if (val <= stops[0][0]) return stops[0][1];
+  for (var i = 1; i < stops.length; i++) {
+    if (val <= stops[i][0]) {
+      var t = (val - stops[i-1][0]) / (stops[i][0] - stops[i-1][0]);
+      var c = lerp3(stops[i-1][1], stops[i][1], Math.max(0, Math.min(1, t)));
+      return 'rgb('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+')';
+    }
+  }
+  var last = stops[stops.length-1][1];
+  return 'rgb('+last[0]+','+last[1]+','+last[2]+')';
+}
+
+function rampColorRGB(val, stops) {
+  if (val <= stops[0][0]) return stops[0][1];
+  for (var i = 1; i < stops.length; i++) {
+    if (val <= stops[i][0]) {
+      var t = (val - stops[i-1][0]) / (stops[i][0] - stops[i-1][0]);
+      return lerp3(stops[i-1][1], stops[i][1], Math.max(0, Math.min(1, t)));
+    }
+  }
+  return stops[stops.length-1][1];
+}
+
+function getCellValue(g) {
+  var v;
+  if (activeLayer === 'bedrock') {
+    v = activeBand === 'p10' ? g[G.BP10] : activeBand === 'p90' ? g[G.BP90] : g[G.BR];
+  } else if (activeLayer === 'groundwater') {
+    v = activeBand === 'p10' ? g[G.GP10] : activeBand === 'p90' ? g[G.GP90] : g[G.GW];
+  } else if (activeLayer === 'fill') {
+    v = activeBand === 'p10' ? g[G.FP10] : activeBand === 'p90' ? g[G.FP90] : g[G.FL];
+  } else {
+    // uncertainty: sqrt(variance)
+    v = g[G.BVAR] !== null && g[G.BVAR] !== undefined ? Math.sqrt(Math.max(g[G.BVAR], 0)) : null;
+  }
+  return (v !== null && v !== undefined && !isNaN(v)) ? v : null;
+}
+
+// ── Custom Kriging Canvas Overlay ─────────────────────────────────────────────
+var KrigingOverlay = L.Layer.extend({
+  onAdd: function(map) {
+    this._map = map;
+    this._canvas = document.createElement('canvas');
+    this._canvas.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;z-index:200';
+    map.getPane('overlayPane').appendChild(this._canvas);
+    map.on('moveend zoomend resize', this._redraw, this);
+    this._redraw();
+  },
+  onRemove: function(map) {
+    if (this._canvas && this._canvas.parentNode) {
+      this._canvas.parentNode.removeChild(this._canvas);
+    }
+    map.off('moveend zoomend resize', this._redraw, this);
+  },
+  redraw: function() { this._redraw(); },
+  _redraw: function() {
+    if (!this._map) return;
+    var size = this._map.getSize();
+    this._canvas.width  = size.x;
+    this._canvas.height = size.y;
+    var ctx = this._canvas.getContext('2d');
+    ctx.clearRect(0, 0, size.x, size.y);
+    if (!gridVisible || !gridPts.length) return;
+
+    var stops = RAMPS[activeLayer];
+    ctx.globalAlpha = gridOpacity;
+
+    for (var i = 0; i < gridPts.length; i++) {
+      var g   = gridPts[i];
+      var val = getCellValue(g);
+      if (val === null) continue;
+
+      var tl = this._map.latLngToContainerPoint([g[G.LAT] + 0.001, g[G.LNG] - 0.001]);
+      var br = this._map.latLngToContainerPoint([g[G.LAT] - 0.001, g[G.LNG] + 0.001]);
+      var w  = Math.max(br.x - tl.x, 1);
+      var h  = Math.max(br.y - tl.y, 1);
+
+      ctx.fillStyle = rampColor(val, stops);
+      ctx.fillRect(tl.x, tl.y, w, h);
+    }
+    ctx.globalAlpha = 1.0;
+  }
+});
+
+// ── Spatial index ─────────────────────────────────────────────────────────────
+function buildIndex() {
+  gridIndex = {};
+  for (var i = 0; i < gridPts.length; i++) {
+    var g = gridPts[i];
+    // Key by rounded 0.002° cell
+    var kl = Math.round(g[G.LAT] / 0.002) * 0.002;
+    var ko = Math.round(g[G.LNG] / 0.002) * 0.002;
+    var key = kl.toFixed(4) + ',' + ko.toFixed(4);
+    gridIndex[key] = i;
+  }
+}
+
+function nearestCell(lat, lng) {
+  var kl = Math.round(lat / 0.002) * 0.002;
+  var ko = Math.round(lng / 0.002) * 0.002;
+  var key = kl.toFixed(4) + ',' + ko.toFixed(4);
+  var idx = gridIndex[key];
+  if (idx !== undefined) return gridPts[idx];
+
+  // Search adjacent cells (±1)
+  var best = null, bestDist = Infinity;
+  for (var di = -2; di <= 2; di++) {
+    for (var dj = -2; dj <= 2; dj++) {
+      var k2 = ((kl + di*0.002).toFixed(4)) + ',' + ((ko + dj*0.002).toFixed(4));
+      var i2 = gridIndex[k2];
+      if (i2 === undefined) continue;
+      var g = gridPts[i2];
+      var dlat = (lat - g[G.LAT]) * 111000;
+      var dlng = (lng - g[G.LNG]) * 85300;
+      var d = dlat*dlat + dlng*dlng;
+      if (d < bestDist) { bestDist = d; best = g; }
+    }
+  }
+  return best;
+}
+
+// ── Grid loading ──────────────────────────────────────────────────────────────
+function loadGrid() {
+  // Try RPC first (fast single request), fall back to paginated REST
+  var ctrl = new AbortController();
+  var tid = setTimeout(function(){ctrl.abort();}, 30000);
+  return fetch(SB + '/rest/v1/rpc/get_kriging_grid_v4', {
+    method: 'POST',
+    headers: SBH,
+    body: JSON.stringify({}),
+    signal: ctrl.signal
+  }).then(function(r) {
+    clearTimeout(tid);
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(data) {
+    if (Array.isArray(data) && data.length > 0) {
+      gridPts = data;
+      document.getElementById('grid-status').textContent = data.length.toLocaleString() + ' cells loaded';
+      buildIndex();
+      return;
+    }
+    // RPC not available yet — paginated REST fallback
+    return loadGridPaginated();
+  }).catch(function(e) {
+    if (e.name === 'AbortError') return loadGridPaginated();
+    return loadGridPaginated();
+  });
+}
+
+function loadGridPaginated() {
+  var COLS = 'latitude,longitude,pred_bedrock_depth_ft,pred_groundwater_depth_ft,' +
+             'pred_fill_depth_ft,pred_total_depth_ft,pred_bedrock_variance,' +
+             'pred_bedrock_p10,pred_bedrock_p90,pred_groundwater_p10,pred_groundwater_p90,' +
+             'pred_fill_depth_p10,pred_fill_depth_p90,borough';
+  var rows = [];
+  var limit = 5000;
+
+  function fetchPage(offset) {
+    var ctrl = new AbortController();
+    var tid = setTimeout(function(){ctrl.abort();}, 30000);
+    return fetch(SB + '/rest/v1/geotech_grid?select=' + COLS +
+      '&is_land=eq.true&pred_bedrock_depth_ft=not.is.null&order=id.asc&limit=' + limit + '&offset=' + offset, {
+      headers: {'apikey':SK,'Authorization':'Bearer '+SK},
+      signal: ctrl.signal
+    }).then(function(r) {
+      clearTimeout(tid);
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      return r.json();
+    }).catch(function(e){clearTimeout(tid); if(e.name!=='AbortError') console.error('grid page',offset,e); return [];});
+  }
+
+  // Fire pages 0-7 in parallel (covers up to 40k rows)
+  var pages = [];
+  for (var off = 0; off < 40000; off += limit) { pages.push(off); }
+  return Promise.all(pages.map(fetchPage)).then(function(results) {
+    results.forEach(function(batch) {
+      if (!Array.isArray(batch)) return;
+      batch.forEach(function(row) {
+        rows.push([
+          parseFloat(row.latitude), parseFloat(row.longitude),
+          row.pred_bedrock_depth_ft !== null ? parseFloat(row.pred_bedrock_depth_ft) : null,
+          row.pred_groundwater_depth_ft !== null ? parseFloat(row.pred_groundwater_depth_ft) : null,
+          row.pred_fill_depth_ft !== null ? parseFloat(row.pred_fill_depth_ft) : null,
+          row.pred_total_depth_ft !== null ? parseFloat(row.pred_total_depth_ft) : null,
+          row.pred_bedrock_variance !== null ? parseFloat(row.pred_bedrock_variance) : null,
+          row.pred_bedrock_p10 !== null ? parseFloat(row.pred_bedrock_p10) : null,
+          row.pred_bedrock_p90 !== null ? parseFloat(row.pred_bedrock_p90) : null,
+          row.pred_groundwater_p10 !== null ? parseFloat(row.pred_groundwater_p10) : null,
+          row.pred_groundwater_p90 !== null ? parseFloat(row.pred_groundwater_p90) : null,
+          row.pred_fill_depth_p10 !== null ? parseFloat(row.pred_fill_depth_p10) : null,
+          row.pred_fill_depth_p90 !== null ? parseFloat(row.pred_fill_depth_p90) : null,
+          row.borough || null
+        ]);
+      });
+    });
+    gridPts = rows;
+    document.getElementById('grid-status').textContent = rows.length.toLocaleString() + ' cells loaded';
+    buildIndex();
+  });
+}
+
+// ── Layer / band / opacity controls ──────────────────────────────────────────
+function setLayer(name) {
+  activeLayer = name;
+  document.querySelectorAll('.lbtn').forEach(function(b, i) {
+    b.className = (['bedrock','groundwater','fill','uncertainty'][i] === name) ? 'lbtn active' : 'lbtn';
+  });
+  // Band buttons: uncertainty doesn't have p10/p90
+  document.querySelectorAll('.bbtn').forEach(function(b) {
+    b.style.opacity = (name === 'uncertainty') ? '0.3' : '1';
+  });
+  if (name === 'uncertainty') activeBand = 'mean';
+  renderLegend();
+  if (krigingLayer) krigingLayer.redraw();
+}
+
+function setBand(name) {
+  if (activeLayer === 'uncertainty') return;
+  activeBand = name;
+  document.querySelectorAll('.bbtn').forEach(function(b, i) {
+    b.className = (['mean','p10','p90'][i] === name) ? 'bbtn active' : 'bbtn';
+  });
+  if (krigingLayer) krigingLayer.redraw();
+}
+
+function setOpacity(val) {
+  gridOpacity = parseFloat(val);
+  if (krigingLayer) krigingLayer.redraw();
+}
+
+function toggleGrid() {
+  gridVisible = !gridVisible;
+  var btn = document.getElementById('vis-btn');
+  btn.textContent = gridVisible ? 'ON' : 'OFF';
+  btn.className = gridVisible ? 'vis-btn' : 'vis-btn off';
+  if (krigingLayer) krigingLayer.redraw();
+}
+
+function toggleBorings() {
+  boringsVisible = !boringsVisible;
+  var btn = document.getElementById('boring-vis-btn');
+  btn.textContent = boringsVisible ? 'ON' : 'OFF';
+  btn.className = boringsVisible ? 'boring-vis-btn' : 'boring-vis-btn off';
+  drawn.forEach(function(m) {
+    if (boringsVisible) { if (!map.hasLayer(m)) map.addLayer(m); }
+    else { if (map.hasLayer(m)) map.removeLayer(m); }
+  });
+}
+
+// ── Legend ────────────────────────────────────────────────────────────────────
+function renderLegend() {
+  var cfg = LAYER_CONFIG[activeLayer];
+  document.getElementById('leg-title').textContent = cfg.label;
+  var ticks = document.getElementById('leg-ticks');
+  ticks.innerHTML = cfg.ticks.map(function(t) { return '<span>'+t+'</span>'; }).join('');
+
+  var canvas = document.getElementById('leg-canvas');
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+  var stops = RAMPS[activeLayer];
+  var maxVal = cfg.max;
+
+  for (var x = 0; x < w; x++) {
+    var val = (x / w) * maxVal;
+    var rgb = rampColorRGB(val, stops);
+    ctx.fillStyle = 'rgb('+Math.round(rgb[0])+','+Math.round(rgb[1])+','+Math.round(rgb[2])+')';
+    ctx.fillRect(x, 0, 1, h);
+  }
+}
+
+// ── Subsurface prediction panel ───────────────────────────────────────────────
+function getZoneName(lat, lng) {
+  for (var i = 0; i < ZONES.length; i++) {
+    var z = ZONES[i];
+    if (lat >= z[1] && lat <= z[2] && lng >= z[3] && lng <= z[4]) return z[0];
+  }
+  return 'Other NYC';
+}
+
+function fmtFt(v) {
+  return v !== null && v !== undefined && !isNaN(v) ? parseFloat(v).toFixed(1) : null;
+}
+
+function depthBar(mean, p10, p90, maxFt, color) {
+  if (mean === null) return '<div class="sp-unavail">Not predicted for this cell</div>';
+  var p10p = p10 !== null ? Math.max(0, Math.min(100, p10 / maxFt * 100)) : null;
+  var p90p = p90 !== null ? Math.max(0, Math.min(100, p90 / maxFt * 100)) : null;
+  var mp   = Math.max(0, Math.min(100, mean / maxFt * 100));
+  var html = '<div class="sp-bar-track">';
+  if (p10p !== null && p90p !== null) {
+    html += '<div class="sp-bar-range" style="left:'+p10p+'%;width:'+(p90p-p10p)+'%;background:'+color+'"></div>';
+  }
+  html += '<div class="sp-bar-mean" style="left:'+mp+'%"></div></div>';
+  var lbls = '<div class="sp-bar-labels"><span>';
+  if (p10 !== null) lbls += 'P10='+fmtFt(p10)+'ft';
+  lbls += '</span><span>';
+  if (p90 !== null) lbls += 'P90='+fmtFt(p90)+'ft';
+  lbls += '</span></div>';
+  return html + lbls;
+}
+
+function showSubPanel(lat, lng) {
+  var g = nearestCell(lat, lng);
+  if (!g) return;
+
+  document.getElementById('sub-panel').classList.add('open');
+  document.getElementById('doc-panel').classList.remove('open');
+  document.getElementById('sp-coords').textContent = lat.toFixed(4)+'°N  '+Math.abs(lng).toFixed(4)+'°W';
+  document.getElementById('sp-zone').textContent = getZoneName(lat, lng);
+
+  var br   = fmtFt(g[G.BR]),   bp10 = fmtFt(g[G.BP10]),  bp90 = fmtFt(g[G.BP90]);
+  var gw   = fmtFt(g[G.GW]),   gp10 = fmtFt(g[G.GP10]),  gp90 = fmtFt(g[G.GP90]);
+  var fl   = fmtFt(g[G.FL]),   fp10 = fmtFt(g[G.FP10]),  fp90 = fmtFt(g[G.FP90]);
+  var td   = fmtFt(g[G.TD]);
+  var bstd = g[G.BVAR] !== null && g[G.BVAR] !== undefined ? (Math.sqrt(Math.max(g[G.BVAR],0))).toFixed(1) : null;
+
+  var html = '';
+
+  // Bedrock
+  html += '<div class="sp-prop">';
+  html += '<div class="sp-prop-header"><span class="sp-prop-name">🪨 Bedrock Depth</span>' +
+          '<span><span class="sp-prop-val">'+(br||'—')+'</span><span class="sp-prop-unit">ft</span></span></div>';
+  html += depthBar(br !== null ? parseFloat(br) : null,
+                   bp10 !== null ? parseFloat(bp10) : null,
+                   bp90 !== null ? parseFloat(bp90) : null,
+                   130, 'rgba(99,102,241,0.6)');
+  if (bstd) html += '<div style="font-size:9px;color:#475569;font-family:JetBrains Mono,monospace;margin-top:3px">σ = '+bstd+' ft</div>';
+  html += '</div>';
+
+  // Groundwater
+  html += '<div class="sp-prop">';
+  html += '<div class="sp-prop-header"><span class="sp-prop-name">💧 Groundwater Depth</span>' +
+          '<span><span class="sp-prop-val">'+(gw||'—')+'</span><span class="sp-prop-unit">ft</span></span></div>';
+  html += depthBar(gw !== null ? parseFloat(gw) : null,
+                   gp10 !== null ? parseFloat(gp10) : null,
+                   gp90 !== null ? parseFloat(gp90) : null,
+                   35, 'rgba(59,130,246,0.6)');
+  html += '</div>';
+
+  // Fill
+  html += '<div class="sp-prop">';
+  html += '<div class="sp-prop-header"><span class="sp-prop-name">⚠️ Fill Depth</span>' +
+          '<span><span class="sp-prop-val">'+(fl||'—')+'</span><span class="sp-prop-unit">ft</span></span></div>';
+  html += depthBar(fl !== null ? parseFloat(fl) : null,
+                   fp10 !== null ? parseFloat(fp10) : null,
+                   fp90 !== null ? parseFloat(fp90) : null,
+                   18, 'rgba(249,115,22,0.6)');
+  html += '</div>';
+
+  // Total boring depth
+  if (td) {
+    html += '<div class="sp-prop" style="border-top:1px solid rgba(255,255,255,0.04);padding-top:10px;margin-top:4px">';
+    html += '<div class="sp-prop-header"><span class="sp-prop-name">Total Boring Depth</span>' +
+            '<span><span class="sp-prop-val">'+td+'</span><span class="sp-prop-unit">ft</span></span></div>';
+    html += '</div>';
+  }
+
+  document.getElementById('sp-body').innerHTML = html;
+}
+
+function closeSubPanel() {
+  document.getElementById('sub-panel').classList.remove('open');
+}
+
+// ── Boring dots (from v5) ─────────────────────────────────────────────────────
+function rpc(fn, p, timeoutMs) {
+  var ctrl = new AbortController();
+  var tid = setTimeout(function(){ctrl.abort();}, timeoutMs || 30000);
+  return fetch(SB+'/rest/v1/rpc/'+fn, {
+    method:'POST', headers:SBH, body:JSON.stringify(p||{}), signal:ctrl.signal
+  }).then(function(r){
+    clearTimeout(tid);
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).catch(function(e){clearTimeout(tid); throw e;});
+}
+
+function render() {
+  var i; for(i=0;i<drawn.length;i++) map.removeLayer(drawn[i]); drawn=[];
+  for(i=0;i<allPts.length;i++) {
+    var p=allPts[i],lat=p[0],lng=p[1],n=p[2],cat=p[3];
+    if(!on.has(cat)) continue;
+    var c=CATS[cat]||CATS[8];
+    var r=Math.min(3+Math.log2(n)*1.3,16);
+    var m=L.circleMarker([lat,lng],{radius:r,fillColor:c.color,fillOpacity:Math.min(0.18+n*0.008,0.7),color:c.color,weight:0.6,opacity:0.5,renderer:cv}).addTo(map);
+    m._gd=p; m.on('click',function(e){L.DomEvent.stopPropagation(e);openDocs(this._gd);});
+    if (!boringsVisible) map.removeLayer(m);
+    drawn.push(m);
+  }
+}
+
+function toggleCat(i) {
+  if(on.has(i))on.delete(i);else on.add(i);
+  var rows=document.querySelectorAll('.cat-row');
+  for(var j=0;j<rows.length;j++) rows[j].className=on.has(j)?'cat-row':'cat-row off';
+  render();
+}
+
+function openDocs(p) {
+  document.getElementById('sub-panel').classList.remove('open');
+  var panel=document.getElementById('doc-panel');
+  document.getElementById('dp-addr').textContent=p[0].toFixed(3)+', '+p[1].toFixed(3);
+  document.getElementById('dp-meta').textContent=(CATS[p[3]]||CATS[8]).name+' · '+p[2]+' docs';
+  document.getElementById('dp-list').innerHTML='<div class="dp-loading">Loading...</div>';
+  panel.classList.add('open');
+  rpc('get_geotech_docs_at_location',{p_lat:p[0],p_lng:p[1],p_radius:0.002,p_limit:25}).then(function(docs){
+    if(!docs||!docs.length){document.getElementById('dp-list').innerHTML='<div class="dp-loading">No documents</div>';return;}
+    var h='';for(var i=0;i<docs.length;i++){var d=docs[i];var url=d.document_url&&d.document_url.indexOf('https://')===0?d.document_url:null;
+    h+='<div class="dp-item"><div class="dp-type">'+esc(d.form_name||'Doc')+'</div><div class="dp-job-row"><span class="dp-job">Job '+esc(d.job_no||'?')+'</span>'+(d.page_count?'<span class="dp-badge">'+d.page_count+'p</span>':'')+'<span class="dp-badge">'+esc(d.source||'')+'</span></div>'+(url?'<a class="dp-pdf" href="'+esc(url)+'" target="_blank">📄 Open PDF</a>':'')+'</div>';}
+    document.getElementById('dp-list').innerHTML=h;
+  }).catch(function(e){document.getElementById('dp-list').innerHTML='<div class="dp-loading">Error: '+esc(e.message)+'</div>';});
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+var chatBusy=false;
+function toggleChat(){var p=document.getElementById('chat-panel'),b=document.getElementById('chat-toggle');p.classList.toggle('open');b.classList.toggle('active');b.textContent=p.classList.contains('open')?'🪨 Hide':'🪨 Geotech Expert';if(p.classList.contains('open'))document.getElementById('ch-input').focus();}
+function addMsg(role,text){var c=document.getElementById('ch-messages'),w=document.createElement('div');w.className=role==='user'?'msg-user':'msg-asst';var b=document.createElement('div');b.className=role==='user'?'bubble-user':'bubble-asst';b.textContent=text;w.appendChild(b);c.appendChild(w);c.scrollTop=c.scrollHeight;}
+function sendChat(){
+  if(chatBusy)return;var inp=document.getElementById('ch-input'),q=inp.value.trim();if(!q)return;inp.value='';addMsg('user',q);
+  var t=document.createElement('div');t.className='msg-asst';t.id='typing';t.innerHTML='<div class="bubble-asst"><span class="typing">Searching knowledge base...</span></div>';
+  document.getElementById('ch-messages').appendChild(t);document.getElementById('ch-messages').scrollTop=999999;
+  chatBusy=true;document.getElementById('ch-send').disabled=true;
+  rpc('search_geotech_reference',{p_query:q,p_limit:8}).then(function(rag){
+    var ctx='No reference found.';if(rag&&rag.length)ctx=rag.map(function(r){return'['+[r.category,r.subcategory].filter(Boolean).join('/')+'] '+(r.heading||'')+'\n'+(r.content||'');}).join('\n---\n');
+    var aCtrl=new AbortController();
+    var aTid=setTimeout(function(){aCtrl.abort();},30000);
+    return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:'Senior NYC geotech engineer. Use reference material. Cite code sections.\n\nREFERENCE:\n'+ctx,messages:[{role:'user',content:q}]}),signal:aCtrl.signal})
+      .then(function(r){clearTimeout(aTid);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .catch(function(e){clearTimeout(aTid);throw e;});
+  }).then(function(data){
+    var a=data.content?data.content.map(function(b){return b.text||'';}).join('\n'):(data.error?data.error.message:'No response.');
+    t.remove();addMsg('assistant',a);
+  }).catch(function(e){
+    t.remove();
+    addMsg('assistant', e.name==='AbortError' ? 'Request timed out. Please try again.' : 'Error: '+e.message);
+  }).finally(function(){chatBusy=false;document.getElementById('ch-send').disabled=false;});
+}
+
+// ── Sidebar UI ────────────────────────────────────────────────────────────────
+function buildUI() {
+  var el = document.getElementById('cat-list');
+  for (var i = 0; i < CATS.length; i++) {
+    (function(idx) {
+      var row = document.createElement('div');
+      row.className = 'cat-row';
+      row.onclick = function() { toggleCat(idx); };
+      row.innerHTML = '<div class="cat-dot" style="background:'+CATS[idx].color+'"></div>' +
+                      '<div class="cat-name">'+CATS[idx].name+'</div>' +
+                      '<div class="cat-count">'+CATS[idx].count.toLocaleString()+'</div>';
+      el.appendChild(row);
+    })(i);
+  }
+  var bel = document.getElementById('boro-list'), mx = 0;
+  for (var j = 0; j < BOROS.length; j++) if (BOROS[j].c > mx) mx = BOROS[j].c;
+  for (var k = 0; k < BOROS.length; k++) {
+    var b = BOROS[k];
+    bel.innerHTML += '<div class="boro-row"><div class="boro-name">'+b.n+'</div>' +
+      '<div class="boro-bar-w"><div class="boro-bar" style="width:'+Math.round(b.c/mx*100)+'%"></div></div>' +
+      '<div class="boro-val">'+(b.c/1000).toFixed(1)+'K</div></div>';
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+function init() {
+  map = L.map('map', {center:[40.7128,-73.95], zoom:11, preferCanvas:true});
+  cv  = L.canvas({padding:0.5});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution:'&copy; OSM &copy; CARTO', subdomains:'abcd', maxZoom:19
+  }).addTo(map);
+
+  // Add kriging canvas layer first (below boring dots)
+  krigingLayer = new KrigingOverlay();
+  krigingLayer.addTo(map);
+
+  // Click-anywhere → subsurface prediction
+  map.on('click', function(e) {
+    if (gridPts.length > 0) showSubPanel(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Render legend
+  renderLegend();
+
+  // Load both data sources in parallel
+  document.getElementById('load-msg').textContent = 'Loading subsurface grid...';
+  var gridDone = false, boringsDone = false;
+
+  function checkDone() {
+    if (gridDone && boringsDone) {
+      setTimeout(function() { document.getElementById('loader').classList.add('done'); }, 400);
+    }
+  }
+
+  loadGrid().then(function() {
+    gridDone = true;
+    if (krigingLayer) krigingLayer.redraw();
+    checkDone();
+  }).catch(function(e) {
+    document.getElementById('grid-status').textContent = 'Grid load failed: ' + e.message;
+    gridDone = true;
+    checkDone();
+  });
+
+  document.getElementById('load-msg').textContent = 'Loading 22,060 boring locations...';
+  rpc('get_geotech_map_json').then(function(data) {
+    if (Array.isArray(data)) { allPts = data; render(); }
+    boringsDone = true;
+    checkDone();
+  }).catch(function() {
+    boringsDone = true;
+    checkDone();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function() { buildUI(); init(); });
+</script>
+</body>
+</html>

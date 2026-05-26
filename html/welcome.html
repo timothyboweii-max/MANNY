@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome — BuildNYC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #060918;
+  --bg2:     #0c1225;
+  --bg3:     #111d35;
+  --border:  #1a2840;
+  --text:    #eef1f8;
+  --text2:   #7d90b0;
+  --text3:   #3d5070;
+  --navy:    #4080e0;
+  --blue:    #4080e0;
+  --live:    #22c55e;
+  --mono:    'IBM Plex Mono', monospace;
+  --sans:    'IBM Plex Sans', system-ui, sans-serif;
+  --cond:    'IBM Plex Sans Condensed', system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg2); color: var(--text); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+nav { display: flex; align-items: center; justify-content: space-between; padding: 0 40px; height: 56px; border-bottom: 1px solid var(--border); background:rgba(6,9,24,.95); }
+.nav-logo { font-family: var(--cond); font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--navy); text-decoration: none; text-transform: uppercase; }
+.nav-logo span { color: var(--text); }
+
+main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+.card { background:var(--bg2); border: 1px solid var(--border); border-radius: 2px; padding: 52px 48px; max-width: 520px; width: 100%; text-align: center; box-shadow: 0 2px 12px rgba(15,76,129,.06); }
+
+/* Loading state */
+.spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--navy); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 24px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Success state */
+.icon-check { width: 64px; height: 64px; background: rgba(5,150,105,.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; font-size: 28px; color: var(--live); }
+h1 { font-family: var(--cond); font-size: 28px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+.subtitle { font-size: 16px; color: var(--text2); line-height: 1.6; margin-bottom: 36px; }
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 2px; padding: 20px 24px; margin-bottom: 32px; }
+.code-label { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.code-value { font-family: var(--mono); font-size: 28px; font-weight: 500; letter-spacing: .15em; color: var(--navy); }
+.code-copy { margin-top: 10px; font-size: 13px; color: var(--text3); cursor: pointer; }
+.code-copy:hover { color: var(--text2); }
+
+.plan-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(5,150,105,.08); border: 1px solid rgba(5,150,105,.25); color: var(--live); font-family: var(--mono); font-size: 11px; font-weight: 500; padding: 4px 14px; border-radius: 20px; margin-bottom: 28px; letter-spacing: .06em; }
+
+.btn-launch { display: block; width: 100%; padding: 14px; background: var(--navy); color: #fff; border: none; border-radius: 2px; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .2s; margin-bottom: 14px; font-family: var(--sans); }
+.btn-launch:hover { background: var(--blue); }
+.btn-secondary { display: block; font-size: 13px; color: var(--text3); text-decoration: none; }
+.btn-secondary:hover { color: var(--text2); }
+
+/* Pending state */
+.pending-icon { font-size: 36px; margin-bottom: 20px; }
+
+/* Error state */
+.error-icon { font-size: 36px; margin-bottom: 20px; }
+
+#state-loading, #state-success, #state-pending, #state-error { display: none; }
+#state-loading.active, #state-success.active, #state-pending.active, #state-error.active { display: block; }
+
+.terms-link { text-align: center; padding: 20px; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--text3); text-transform: uppercase; }
+.terms-link a { color: var(--text3); text-decoration: none; }
+.terms-link a:hover { color: var(--text2); }
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/">BUILD<span>NYC</span></a>
+</nav>
+
+<main>
+  <div class="card">
+
+    <div id="state-loading">
+      <div class="spinner"></div>
+      <h1>Confirming your subscription…</h1>
+      <p style="color:var(--text2);font-size:15px">Provisioning your access code.</p>
+    </div>
+
+    <div id="state-success">
+      <div class="icon-check">✓</div>
+      <div class="plan-badge" id="plan-badge">● Active</div>
+      <h1>You're in.</h1>
+      <p class="subtitle">Your BuildNYC subscription is active. Use the access code below to log in from any device.</p>
+      <div class="code-block">
+        <div class="code-label">Your Access Code</div>
+        <div class="code-value" id="access-code">—</div>
+        <div class="code-copy" onclick="copyCode()">⎘ Copy to clipboard</div>
+      </div>
+      <a class="btn-launch" href="/login">Log In Now →</a>
+      <a class="btn-secondary" href="mailto:tim@buildnyc.ai">Questions? Contact tim@buildnyc.ai</a>
+    </div>
+
+    <div id="state-pending">
+      <div class="pending-icon">⏳</div>
+      <h1>Almost there…</h1>
+      <p class="subtitle">Your payment was confirmed. We're provisioning your access code — this takes less than 30 seconds.<br><br>Refresh this page or check your email from Stripe for confirmation.</p>
+      <button class="btn-launch" onclick="window.location.reload()" style="margin-top:8px">Refresh</button>
+      <a class="btn-secondary" href="mailto:tim@buildnyc.ai">Contact support</a>
+    </div>
+
+    <div id="state-error">
+      <div class="error-icon">⚠</div>
+      <h1>Something went wrong</h1>
+      <p class="subtitle" id="error-msg">Unable to confirm your subscription. Please contact <a href="mailto:tim@buildnyc.ai" style="color:var(--blue)">tim@buildnyc.ai</a> with your payment confirmation.</p>
+    </div>
+
+  </div>
+</main>
+
+<div class="terms-link"><a href="/terms">Terms &amp; Data Use Policy</a></div>
+
+<script>
+  const SUPABASE_URL = 'https://dvuesyuthwfyclapaviv.supabase.co';
+  let accessCode = '';
+
+  function show(state) {
+    for (const s of ['loading', 'success', 'pending', 'error']) {
+      document.getElementById('state-' + s).classList.toggle('active', s === state);
+    }
+  }
+
+  function copyCode() {
+    if (!accessCode) return;
+    navigator.clipboard.writeText(accessCode).then(() => {
+      document.querySelector('.code-copy').textContent = '✓ Copied!';
+      setTimeout(() => document.querySelector('.code-copy').textContent = '⎘ Copy to clipboard', 2000);
+    });
+  }
+
+  async function checkStatus(sessionId, attempts) {
+    try {
+      const res = await fetch(SUPABASE_URL + '/functions/v1/checkout-status?session_id=' + encodeURIComponent(sessionId), {
+        credentials: 'include',
+      });
+      const data = await res.json();
+
+      if (data.status === 'active' && data.code) {
+        accessCode = data.code;
+        document.getElementById('access-code').textContent = data.code;
+        if (data.plan) {
+          document.getElementById('plan-badge').textContent = '● ' + data.plan.charAt(0).toUpperCase() + data.plan.slice(1);
+        }
+        show('success');
+        return;
+      }
+
+      if (data.status === 'pending' && attempts < 8) {
+        // Retry up to 8x with backoff (webhook may be in-flight)
+        setTimeout(() => checkStatus(sessionId, attempts + 1), 2500);
+        return;
+      }
+
+      // Gave up waiting — show pending message
+      show('pending');
+    } catch (err) {
+      if (attempts < 3) {
+        setTimeout(() => checkStatus(sessionId, attempts + 1), 2000);
+      } else {
+        document.getElementById('error-msg').innerHTML = 'Network error confirming subscription. Please contact <a href="mailto:tim@buildnyc.ai" style="color:var(--blue)">tim@buildnyc.ai</a>.';
+        show('error');
+      }
+    }
+  }
+
+  // Init
+  const params = new URLSearchParams(window.location.search);
+  const sessionId = params.get('session_id');
+
+  if (!sessionId) {
+    document.getElementById('error-msg').textContent = 'No session ID found. If you just subscribed, check your email for login instructions.';
+    show('error');
+  } else {
+    show('loading');
+    checkStatus(sessionId, 0);
+  }
+</script>
+</body>
+</html>

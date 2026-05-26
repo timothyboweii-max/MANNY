@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildNYC — NYC Construction & Real Estate Intelligence Platform</title>
+<meta name="description" content="Specialized intelligence modules for NYC construction and real estate professionals. DOB permit data, LL97 compliance scoring, geotech subsurface prediction, ECB violations, and ownership intelligence — all five boroughs.">
+<meta name="robots" content="index, follow, noai, noimageai, noarchive">
+<meta name="googlebot" content="index, follow, noarchive">
+<meta name="CCBot" content="noindex, nofollow, noarchive, noodp, noimageindex">
+<meta name="GPTBot" content="noindex, nofollow, noarchive">
+<meta name="Google-Extended" content="noindex, nofollow, noarchive">
+<meta name="anthropic-ai" content="noindex, nofollow, noarchive">
+<meta name="PerplexityBot" content="noindex, nofollow, noarchive">
+<meta name="cohere-ai" content="noindex, nofollow, noarchive">
+<link rel="canonical" href="https://buildnyc.ai/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://buildnyc.ai/">
+<meta property="og:title" content="BuildNYC — NYC Construction & Real Estate Intelligence">
+<meta property="og:description" content="Every NYC project. Every filing. Every pressure point. Intelligence modules covering DOB permits, LL97 carbon penalties, subsurface conditions, ECB enforcement, and ownership networks.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="BuildNYC — NYC Construction & Real Estate Intelligence">
+<meta name="twitter:description" content="Every NYC project. Every filing. Every pressure point.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:       #ffffff;
+  --bg2:      #f7f9fc;
+  --bg3:      #eef1f7;
+  --text:     #0d1f3c;
+  --text2:    #3d5a7a;
+  --text3:    #7a93ad;
+  --border:   #d0d8e4;
+  --border2:  #b8c5d6;
+
+  --blue:     #1a4fd6;
+  --blue-dim: rgba(26,79,214,.06);
+  --blue-bd:  rgba(26,79,214,.18);
+
+  --green:    #15803d;
+  --green-dim:rgba(21,128,61,.06);
+  --green-bd: rgba(21,128,61,.20);
+
+  --amber:    #92400e;
+  --amber-dim:rgba(146,64,14,.06);
+  --amber-bd: rgba(146,64,14,.20);
+
+  --red:      #b91c1c;
+  --red-dim:  rgba(185,28,28,.06);
+  --red-bd:   rgba(185,28,28,.20);
+
+  --cyan:     #0369a1;
+  --cyan-dim: rgba(3,105,161,.06);
+  --cyan-bd:  rgba(3,105,161,.18);
+
+  --purple:   #6d28d9;
+  --purple-dim:rgba(109,40,217,.06);
+  --purple-bd: rgba(109,40,217,.18);
+
+  --sans:     'IBM Plex Sans', system-ui, sans-serif;
+  --cond:     'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  --mono:     'IBM Plex Mono', 'Fira Code', monospace;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NAV ── */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 40px;
+  background: rgba(255,255,255,.97);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.nav-logo-mark {
+  width: 28px; height: 28px;
+  background: var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  color: #fff;
+}
+.nav-logo-text {
+  font-family: var(--cond); font-size: 16px; font-weight: 700;
+  color: var(--text); letter-spacing: .01em;
+}
+.nav-logo-tld { color: var(--text3); }
+.nav-links {
+  display: flex; align-items: center; gap: 2px;
+  margin-left: 24px;
+}
+.nav-link {
+  padding: 6px 14px;
+  font-size: 13px; font-weight: 500; color: var(--text2);
+  text-decoration: none;
+  transition: color .15s;
+}
+.nav-link:hover { color: var(--text); }
+.nav-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 14px;
+}
+.nav-badge {
+  display: flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+}
+.nav-dot {
+  width: 6px; height: 6px;
+  background: var(--green);
+}
+.nav-btn {
+  padding: 8px 18px;
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  background: var(--blue);
+  border: none; color: #fff;
+  cursor: pointer; text-decoration: none;
+  letter-spacing: .01em;
+  transition: opacity .15s;
+}
+.nav-btn:hover { opacity: .88; }
+
+/* ── HERO ── */
+.hero {
+  max-width: 960px; margin: 0 auto;
+  padding: 100px 40px 80px;
+  text-align: center;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-bottom: 32px;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--text3); letter-spacing: .12em; text-transform: uppercase;
+}
+.hero-eyebrow-line {
+  width: 24px; height: 1px; background: var(--border2);
+}
+.hero h1 {
+  font-family: var(--cond);
+  font-size: clamp(22px, 4vw, 52px);
+  font-weight: 700; line-height: 1.08;
+  letter-spacing: -.01em;
+  color: var(--text);
+  margin-bottom: 22px;
+  white-space: nowrap;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--blue);
+}
+.hero-sub {
+  font-size: 16px; font-weight: 400;
+  color: var(--text2); line-height: 1.7;
+  max-width: 560px; margin: 0 auto 48px;
+}
+.hero-search {
+  display: flex;
+  max-width: 540px; margin: 0 auto 56px;
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+  transition: border-color .2s;
+}
+.hero-search:focus-within { border-color: var(--blue); }
+.hero-search input {
+  flex: 1; padding: 14px 18px;
+  background: transparent; border: none; outline: none;
+  font-family: var(--sans); font-size: 14px; color: var(--text);
+}
+.hero-search input::placeholder { color: var(--text3); }
+.hero-search button {
+  padding: 10px 20px; margin: 4px;
+  background: var(--blue); border: none;
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  color: #fff; cursor: pointer; letter-spacing: .01em;
+  transition: opacity .15s;
+}
+.hero-search button:hover { opacity: .88; }
+.hero-stats {
+  display: flex; align-items: center; justify-content: center;
+  gap: 40px; flex-wrap: wrap;
+}
+.hero-stat { text-align: center; }
+.hero-stat-val {
+  font-family: var(--mono); font-size: 24px; font-weight: 600;
+  color: var(--text); letter-spacing: -.02em;
+}
+.hero-stat-val span { color: var(--blue); }
+.hero-stat-label {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  margin-top: 4px; letter-spacing: .08em; text-transform: uppercase;
+}
+.hero-stat-div { width: 1px; height: 28px; background: var(--border); }
+
+/* ── SECTION ── */
+.section {
+  max-width: 1120px; margin: 0 auto;
+  padding: 0 40px 80px;
+}
+.section-label {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 32px;
+}
+.section-label-text {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--text3);
+  white-space: nowrap;
+}
+.section-label-line { flex: 1; height: 1px; background: var(--border); }
+
+/* ── SOURCES STRIP ── */
+.sources-strip {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 40px;
+  display: flex; align-items: center; gap: 28px;
+  overflow: hidden; margin-bottom: 80px;
+}
+.sources-label {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: .1em; text-transform: uppercase; flex-shrink: 0;
+}
+.sources-scroll {
+  display: flex; gap: 16px;
+  animation: scroll-left 32s linear infinite;
+  flex-shrink: 0;
+}
+.sources-strip:hover .sources-scroll { animation-play-state: paused; }
+@keyframes scroll-left {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.source-chip {
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  white-space: nowrap; flex-shrink: 0;
+}
+.source-dot { width: 5px; height: 5px; flex-shrink: 0; }
+
+/* ── FINDINGS ── */
+.findings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+}
+.finding-card {
+  background: var(--bg2);
+  padding: 28px 28px 24px;
+  display: flex; flex-direction: column; gap: 12px;
+  border-right: 1px solid var(--border);
+  transition: background .2s;
+}
+.finding-card:hover { background: var(--bg3); }
+.finding-stat {
+  font-family: var(--mono); font-size: 32px; font-weight: 600;
+  letter-spacing: -.03em; line-height: 1;
+}
+.finding-text {
+  font-size: 13px; color: var(--text2); line-height: 1.65;
+}
+.finding-source {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  margin-top: auto; padding-top: 14px;
+  border-top: 1px solid var(--border);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+
+/* ── MODULE GRID ── */
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+}
+.module-card {
+  position: relative;
+  background: var(--bg2);
+  padding: 28px;
+  cursor: pointer; text-decoration: none;
+  display: flex; flex-direction: column; gap: 18px;
+  transition: background .2s;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.module-card:hover { background: var(--bg3); }
+
+.mod-status {
+  position: absolute; top: 20px; right: 20px;
+  padding: 3px 9px;
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  letter-spacing: .08em; text-transform: uppercase;
+  border: 1px solid;
+}
+.mod-status.live   { border-color: var(--green-bd); color: var(--green); }
+.mod-status.beta   { border-color: var(--blue-bd);  color: var(--blue);  }
+.mod-status.soon   { border-color: var(--border);   color: var(--text3); }
+
+.mod-header { display: flex; align-items: flex-start; gap: 16px; }
+.mod-code {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--text3); padding: 8px 10px;
+  border: 1px solid var(--border); flex-shrink: 0;
+  letter-spacing: .06em;
+}
+.mod-title-block { flex: 1; padding-right: 52px; }
+.mod-title {
+  font-family: var(--cond); font-size: 16px; font-weight: 700;
+  color: var(--text); margin-bottom: 4px; letter-spacing: .01em;
+}
+.mod-subtitle { font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: .06em; }
+
+.mod-desc { font-size: 13px; color: var(--text2); line-height: 1.65; }
+
+.mod-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.mod-pill {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: .04em;
+}
+
+.mod-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: auto; padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.mod-meta { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+.mod-cta  { font-size: 12px; font-weight: 600; transition: letter-spacing .15s; }
+.module-card:hover .mod-cta { letter-spacing: .04em; }
+
+/* Per-module CTA colors */
+.mod-rebny      .mod-cta { color: var(--blue);   }
+.mod-geotech    .mod-cta { color: var(--amber);  }
+.mod-pipeline   .mod-cta { color: var(--blue);   }
+.mod-labor      .mod-cta { color: var(--green);  }
+.mod-ownership  .mod-cta { color: var(--cyan);   }
+.mod-dd         .mod-cta { color: var(--purple); }
+.mod-residential .mod-cta{ color: var(--cyan);   }
+.mod-retail     .mod-cta { color: var(--red);    }
+
+/* ── FEATURED (wide) card ── */
+.module-card.featured {
+  grid-column: 1 / -1;
+  flex-direction: row; align-items: stretch;
+  gap: 0; padding: 0;
+}
+.featured-body {
+  flex: 1; padding: 32px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.featured-viz {
+  width: 320px; flex-shrink: 0;
+  background: var(--bg3);
+  border-left: 1px solid var(--border);
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+@media (max-width: 780px) {
+  .module-card.featured { flex-direction: column; }
+  .featured-viz { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+}
+.mini-chart { display: flex; flex-direction: column; gap: 8px; }
+.mini-chart-label {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px;
+}
+.bar-row { display: flex; align-items: center; gap: 10px; }
+.bar-name {
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  width: 100px; flex-shrink: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bar-track { flex: 1; height: 3px; background: var(--border); overflow: hidden; }
+.bar-fill  { height: 100%; transition: width 1.2s ease; }
+.bar-val   { font-family: var(--mono); font-size: 10px; color: var(--text3); width: 22px; text-align: right; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 24px 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.footer-logo {
+  font-family: var(--mono); font-size: 12px; color: var(--text3);
+}
+.footer-logo strong { color: var(--text2); }
+.footer-links { display: flex; gap: 24px; }
+.footer-link {
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  text-decoration: none; letter-spacing: .04em;
+}
+.footer-link:hover { color: var(--text2); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(13,31,60,.45); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--bg2); border: 1px solid var(--border2);
+  padding: 36px; width: 100%; max-width: 420px; position: relative;
+}
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: none; border: none; color: var(--text3);
+  font-size: 20px; cursor: pointer; line-height: 1;
+}
+.modal-title {
+  font-family: var(--cond); font-size: 18px; font-weight: 700;
+  color: var(--text); margin-bottom: 6px;
+}
+.modal-sub {
+  font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 28px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.field input, .field select {
+  padding: 10px 14px;
+  background: var(--bg); border: 1px solid var(--border);
+  font-family: var(--sans); font-size: 14px; color: var(--text);
+  outline: none; width: 100%;
+  transition: border-color .15s;
+}
+.field input:focus, .field select:focus { border-color: var(--blue); }
+.field input::placeholder { color: var(--text3); }
+.modal-submit {
+  width: 100%; padding: 12px;
+  background: var(--blue); border: none;
+  font-family: var(--sans); font-size: 14px; font-weight: 600;
+  color: #fff; cursor: pointer; margin-top: 8px;
+  transition: opacity .15s;
+}
+.modal-submit:hover { opacity: .88; }
+</style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <a class="nav-logo" href="/">
+    <div class="nav-logo-mark">B</div>
+    <span class="nav-logo-text">build<span class="nav-logo-tld">nyc.ai</span></span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="#modules">Modules</a>
+    <a class="nav-link" href="#data">Data</a>
+    <a class="nav-link" href="#">Docs</a>
+    <a class="nav-link" href="#">API</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-badge">
+      <div class="nav-dot"></div>
+      All systems operational
+    </div>
+    <a href="/login" style="font-size:13px;font-weight:500;color:var(--text2);padding:8px 16px;border:1px solid var(--border);border-radius:2px;text-decoration:none;transition:color .15s;">Login</a>
+    <a class="nav-btn" href="#" onclick="openModal(); return false;">Schedule a Briefing</a>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <div class="hero-eyebrow-line"></div>
+    NYC Construction &amp; Real Estate Intelligence
+    <div class="hero-eyebrow-line"></div>
+  </div>
+
+  <h1>Every project. Every filing. <em>Every pressure point.</em></h1>
+
+  <p class="hero-sub">
+    Specialized intelligence modules for the professionals who move New York City.
+  </p>
+
+  <div class="hero-search">
+    <input type="text" id="searchInput" placeholder="Search any address, project, entity, BIN, or BBL…" />
+    <button onclick="doSearch()">Search</button>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-val">2<span>M+</span></div>
+      <div class="hero-stat-label">DOB Filings</div>
+    </div>
+    <div class="hero-stat-div"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">858<span>K</span></div>
+      <div class="hero-stat-label">Properties</div>
+    </div>
+    <div class="hero-stat-div"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">2.06<span>M</span></div>
+      <div class="hero-stat-label">Signal Scores</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── DATA SOURCES STRIP ── -->
+<div class="sources-strip" id="data">
+  <div class="sources-label">Live data from</div>
+  <div class="sources-scroll">
+    <div class="source-chip"><div class="source-dot" style="background:#22c55e"></div>DOB NOW</div>
+    <div class="source-chip"><div class="source-dot" style="background:#4080e0"></div>NYC Open Data</div>
+    <div class="source-chip"><div class="source-dot" style="background:#d97706"></div>ACRIS</div>
+    <div class="source-chip"><div class="source-dot" style="background:#8b6fe0"></div>HPD</div>
+    <div class="source-chip"><div class="source-dot" style="background:#0ea5e9"></div>ECB / OATH</div>
+    <div class="source-chip"><div class="source-dot" style="background:#e05050"></div>NLRB</div>
+    <div class="source-chip"><div class="source-dot" style="background:#22c55e"></div>PLUTO</div>
+    <div class="source-chip"><div class="source-dot" style="background:#4080e0"></div>ZAP / ULURP</div>
+    <div class="source-chip"><div class="source-dot" style="background:#d97706"></div>FISP / LL11</div>
+    <div class="source-chip"><div class="source-dot" style="background:#8b6fe0"></div>Labor Contracts</div>
+    <div class="source-chip"><div class="source-dot" style="background:#e05050"></div>BIS</div>
+    <div class="source-chip"><div class="source-dot" style="background:#0ea5e9"></div>Geotechnical Reports</div>
+    <!-- duplicate for seamless loop -->
+    <div class="source-chip"><div class="source-dot" style="background:#22c55e"></div>DOB NOW</div>
+    <div class="source-chip"><div class="source-dot" style="background:#4080e0"></div>NYC Open Data</div>
+    <div class="source-chip"><div class="source-dot" style="background:#d97706"></div>ACRIS</div>
+    <div class="source-chip"><div class="source-dot" style="background:#8b6fe0"></div>HPD</div>
+    <div class="source-chip"><div class="source-dot" style="background:#0ea5e9"></div>ECB / OATH</div>
+    <div class="source-chip"><div class="source-dot" style="background:#e05050"></div>NLRB</div>
+    <div class="source-chip"><div class="source-dot" style="background:#22c55e"></div>PLUTO</div>
+    <div class="source-chip"><div class="source-dot" style="background:#4080e0"></div>ZAP / ULURP</div>
+    <div class="source-chip"><div class="source-dot" style="background:#d97706"></div>FISP / LL11</div>
+    <div class="source-chip"><div class="source-dot" style="background:#8b6fe0"></div>Labor Contracts</div>
+    <div class="source-chip"><div class="source-dot" style="background:#e05050"></div>BIS</div>
+    <div class="source-chip"><div class="source-dot" style="background:#0ea5e9"></div>Geotechnical Reports</div>
+  </div>
+</div>
+
+<!-- ── FINDINGS ── -->
+<section class="section" style="padding-bottom:48px;">
+  <div class="section-label">
+    <span class="section-label-text">What the graph knows</span>
+    <div class="section-label-line"></div>
+  </div>
+  <div class="findings-grid">
+
+    <div class="finding-card">
+      <div class="finding-stat" style="color:var(--red)">20%</div>
+      <div class="finding-text">
+        of active contractors account for 80% of all stop-work orders citywide.
+        The concentration is extreme — and predictable from prior job records before you sign.
+      </div>
+      <div class="finding-source">Construction Pipeline · Contractor Risk</div>
+    </div>
+
+    <div class="finding-card">
+      <div class="finding-stat" style="color:var(--red)">3×</div>
+      <div class="finding-text">
+        more violations accumulate at properties that miss a single ECB hearing.
+        The window to intervene is narrow, and the escalation pattern is consistent.
+      </div>
+      <div class="finding-source">ECB Enforcement · Hearing Analysis</div>
+    </div>
+
+    <div class="finding-card">
+      <div class="finding-stat" style="color:var(--amber)">1 in 4</div>
+      <div class="finding-text">
+        Lower Manhattan excavations encounter unexpected subsurface conditions.
+        Block-level encounter rates are derivable from prior filings — before you break ground.
+      </div>
+      <div class="finding-source">Geotech Intelligence · Subsurface Risk</div>
+    </div>
+
+    <div class="finding-card">
+      <div class="finding-stat" style="color:var(--blue)">&lt;15%</div>
+      <div class="finding-text">
+        of LL97-covered properties are on track to meet 2030 carbon limits.
+        Portfolio-level penalty exposure is calculable today — most owners don't know their number.
+      </div>
+      <div class="finding-source">Compliance Intelligence · LL97 Exposure</div>
+    </div>
+
+    <div class="finding-card">
+      <div class="finding-stat" style="color:var(--cyan)">1,200+</div>
+      <div class="finding-text">
+        distinct entities used by NYC's 50 largest residential portfolios.
+        The graph connects what deed-by-deed searches cannot.
+      </div>
+      <div class="finding-source">Ownership Intelligence · Entity Networks</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── MODULES ── -->
+<section class="section" id="modules">
+  <div class="section-label">
+    <span class="section-label-text">Intelligence Modules</span>
+    <div class="section-label-line"></div>
+  </div>
+
+  <div class="modules">
+
+    <!-- MOD-01: PIPELINE INTELLIGENCE -->
+    <a class="module-card mod-rebny featured" href="/rebny">
+      <div class="featured-body">
+        <div class="mod-status live">Live</div>
+        <div class="mod-header">
+          <div class="mod-code">MOD-01</div>
+          <div class="mod-title-block">
+            <div class="mod-title">Pipeline Intelligence</div>
+            <div class="mod-subtitle">PIPELINE · MARKET · CARBON RISK · TCO · RESIDENTIAL · RETAIL</div>
+          </div>
+        </div>
+        <div class="mod-desc">
+          The flagship platform — eight data views covering the full NYC construction and real estate
+          landscape, plus an AI assistant you can query directly against the underlying data.
+          Pipeline trends, LL97 carbon exposure, building health, TCO construction progress,
+          residential and retail market views, all in one terminal.
+        </div>
+        <div class="mod-pills">
+          <div class="mod-pill">Construction Pipeline</div>
+          <div class="mod-pill">Carbon Risk (LL97)</div>
+          <div class="mod-pill">Building Health</div>
+          <div class="mod-pill">TCO Tracker</div>
+          <div class="mod-pill">Residential Market</div>
+          <div class="mod-pill">Retail Market</div>
+          <div class="mod-pill">AI Chat</div>
+        </div>
+        <div class="mod-footer">
+          <div class="mod-meta">8 data views · All five boroughs · Daily refresh</div>
+          <div class="mod-cta">Open module →</div>
+        </div>
+      </div>
+      <div class="featured-viz" onclick="void(0)">
+        <div class="mini-chart-label">Top portfolios by carbon penalty exposure</div>
+        <div class="mini-chart" id="compChart"></div>
+      </div>
+    </a>
+
+    <!-- MOD-02: GEOTECH -->
+    <a class="module-card mod-geotech" href="/geotech">
+      <div class="mod-status live">Live</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-02</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Geotechnical Intelligence</div>
+          <div class="mod-subtitle">SUBSURFACE · KRIGING MODEL · BORING REPORTS</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Kriging-interpolated subsurface predictions at any NYC coordinate — bedrock depth,
+        groundwater elevation, fill extent, and P10/P90 confidence bounds. The only model
+        of its kind for the five boroughs.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">112K+ Borings</div>
+        <div class="mod-pill">Bedrock Depth</div>
+        <div class="mod-pill">Groundwater</div>
+        <div class="mod-pill">3D Visualizer</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">38K kriging nodes · P10/P90 bounds</div>
+        <div class="mod-cta">Open module →</div>
+      </div>
+    </a>
+
+    <!-- MOD-03: PIPELINE -->
+    <a class="module-card mod-pipeline" href="/pipeline">
+      <div class="mod-status live">Live</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-03</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Construction Pipeline</div>
+          <div class="mod-subtitle">PERMITS · FILINGS · CONTRACTOR RISK</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Raw DOB job filings, permit issuance, stop-work orders, and contractor workload across
+        all five boroughs — with full history and cross-reference to violations. Vet a contractor
+        before you hire them.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">1.8M+ BIS Jobs</div>
+        <div class="mod-pill">Stop-Work Orders</div>
+        <div class="mod-pill">Contractor Risk</div>
+        <div class="mod-pill">CO Timeline</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">BIS + DOB NOW · Daily refresh</div>
+        <div class="mod-cta">Open module →</div>
+      </div>
+    </a>
+
+    <!-- MOD-04: LABOR -->
+    <a class="module-card mod-labor" href="/labor">
+      <div class="mod-status live">Live</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-04</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Labor Intelligence</div>
+          <div class="mod-subtitle">MANHOURS · UNION SCORING · TRADE COST ESTIMATION</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        NYC construction labor cost estimation powered by NECA manhour standards and a
+        union-scoring model trained across 120K BINs. Trade-level breakdowns, union probability,
+        and labor cost ranges before a shovel hits the ground.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">NECA Manhour Model</div>
+        <div class="mod-pill">Union Scoring</div>
+        <div class="mod-pill">Trade Breakdown</div>
+        <div class="mod-pill">Cost Ranges</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">108M manhours estimated · 120K BINs</div>
+        <div class="mod-cta">Open module →</div>
+      </div>
+    </a>
+
+    <!-- MOD-05: OWNERSHIP -->
+    <a class="module-card mod-ownership" href="/ownership">
+      <div class="mod-status live">Live</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-05</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Ownership &amp; Entity Graph</div>
+          <div class="mod-subtitle">ACRIS · LLC NETWORKS · BENEFICIAL OWNERSHIP</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        See who actually controls an asset — not just who signed the deed. Trace ownership
+        chains through entity structures to surface related-party portfolios, silent partners,
+        and cross-asset exposure across 858K+ PLUTO parcels.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">192K+ HPD Registrations</div>
+        <div class="mod-pill">Entity Networks</div>
+        <div class="mod-pill">Shell Company Tracing</div>
+        <div class="mod-pill">Portfolio Mapping</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">ACRIS · PLUTO · All deed types</div>
+        <div class="mod-cta">Open module →</div>
+      </div>
+    </a>
+
+    <!-- MOD-06: DUE DILIGENCE -->
+    <a class="module-card mod-dd" href="/dd">
+      <div class="mod-status live">Live</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-06</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Due Diligence Reports</div>
+          <div class="mod-subtitle">AI NARRATIVE · PDF EXPORT · DEAL-READY FORMAT</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Structured building intelligence combining permit history, violations, ownership chain,
+        LL97 compliance exposure, and subsurface risk in a single AI-assisted report.
+        Deal-ready PDF output with source citations.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">All Data Sources</div>
+        <div class="mod-pill">AI Narrative</div>
+        <div class="mod-pill">ECB Ledger</div>
+        <div class="mod-pill">PDF Export</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">All modules combined · Deal exhibit format</div>
+        <div class="mod-cta">Open module →</div>
+      </div>
+    </a>
+
+    <!-- MOD-07: RESIDENTIAL -->
+    <a class="module-card mod-residential" href="#" onclick="openModal(); return false;">
+      <div class="mod-status soon">Coming Soon</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-07</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Residential Intelligence</div>
+          <div class="mod-subtitle">HOUSING PIPELINE · TCO PROGRESS · RENT STABILIZATION</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Housing market analytics across all five boroughs — new unit pipeline, construction
+        progress toward TCO, rent-stabilization exposure, and residential permit trends
+        by submarket.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">New Unit Pipeline</div>
+        <div class="mod-pill">TCO Progress</div>
+        <div class="mod-pill">Rent Stabilization</div>
+        <div class="mod-pill">Permit Velocity</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">4,000+ active housing projects · All boroughs</div>
+        <div class="mod-cta" style="opacity:.4">Coming soon</div>
+      </div>
+    </a>
+
+    <!-- MOD-08: RETAIL -->
+    <a class="module-card mod-retail" href="#" onclick="openModal(); return false;">
+      <div class="mod-status soon">Coming Soon</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-08</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Retail Intelligence</div>
+          <div class="mod-subtitle">STOREFRONT PERMITS · CHANGE-OF-USE · SUBMARKET ACTIVITY</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Commercial retail market data across NYC — ground-floor permit filings, change-of-use
+        activity, retail construction pipeline, and submarket vacancy signals derived from
+        DOB filing patterns.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">Retail Permits</div>
+        <div class="mod-pill">Change-of-Use</div>
+        <div class="mod-pill">Ground-Floor Pipeline</div>
+        <div class="mod-pill">Submarket Heatmaps</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">DOB NOW · BIS · Daily refresh</div>
+        <div class="mod-cta" style="opacity:.4">Coming soon</div>
+      </div>
+    </a>
+
+    <!-- MOD-09: PLAN EXAMINER -->
+    <a class="module-card mod-pipeline" href="#" onclick="openModal(); return false;">
+      <div class="mod-status soon">Coming Soon</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-09</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Plan Examiner Intelligence</div>
+          <div class="mod-subtitle">OBJECTIONS · EXAMINER PATTERNS · APPROVAL TIMELINES</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        DOB plan examination objections indexed by examiner, filing type, and objection code —
+        so architects and developers know which objections are coming, which examiners flag them,
+        and how long resolution typically takes before a permit is issued.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">Objection Codes</div>
+        <div class="mod-pill">Examiner Patterns</div>
+        <div class="mod-pill">Resolution Timelines</div>
+        <div class="mod-pill">Filing Type Analysis</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">DOB NOW plan exam · Full objection history</div>
+        <div class="mod-cta" style="opacity:.4">Coming soon</div>
+      </div>
+    </a>
+
+    <!-- MOD-10: TENANT MAPPING -->
+    <a class="module-card mod-ownership" href="#" onclick="openModal(); return false;">
+      <div class="mod-status soon">Coming Soon</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-10</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Tenant Mapping</div>
+          <div class="mod-subtitle">TENANT ROSTERS · LEASE SIGNALS · VACANCY PATTERNS</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Commercial and residential tenant rosters across NYC buildings — built from HPD registrations,
+        DOB filings, and ACRIS lease data. Surface occupancy, lease expiration signals, and vacancy
+        patterns by building, block, or submarket.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">Tenant Rosters</div>
+        <div class="mod-pill">Lease Signals</div>
+        <div class="mod-pill">Vacancy Patterns</div>
+        <div class="mod-pill">Submarket Views</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">HPD · ACRIS · DOB filings</div>
+        <div class="mod-cta" style="opacity:.4">Coming soon</div>
+      </div>
+    </a>
+
+    <!-- MOD-11: CONTRACTOR ACQUISITION -->
+    <a class="module-card mod-labor" href="#" onclick="openModal(); return false;">
+      <div class="mod-status soon">Coming Soon</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-11</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Contractor Acquisition</div>
+          <div class="mod-subtitle">PERMIT PIPELINE · BID SIGNALS · OWNER CONTACTS</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Lead generation for contractors built on DOB permit pipeline data — surface projects entering
+        permit phase, owner contact patterns, and bid opportunity signals before work is awarded.
+        Prioritized by project type, size, and bid stage.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">Permit Pipeline Leads</div>
+        <div class="mod-pill">Bid Stage Signals</div>
+        <div class="mod-pill">Owner Contacts</div>
+        <div class="mod-pill">Market Share</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">DOB BIS · DOB NOW · ACRIS</div>
+        <div class="mod-cta" style="opacity:.4">Coming soon</div>
+      </div>
+    </a>
+
+    <!-- MOD-12: BUSINESS DEVELOPMENT OPPORTUNITY -->
+    <a class="module-card mod-dd" href="#" onclick="openModal(); return false;">
+      <div class="mod-status soon">Coming Soon</div>
+      <div class="mod-header">
+        <div class="mod-code">MOD-12</div>
+        <div class="mod-title-block">
+          <div class="mod-title">Business Development</div>
+          <div class="mod-subtitle">OPPORTUNITY SCORING · DEAL SIGNALS · ALERTS</div>
+        </div>
+      </div>
+      <div class="mod-desc">
+        Cross-module signal engine that surfaces actionable BD opportunities from permit velocity,
+        ownership transitions, lease expirations, and compliance deadlines — scored by deal size,
+        urgency, and probability, delivered as a prioritized opportunity feed.
+      </div>
+      <div class="mod-pills">
+        <div class="mod-pill">Opportunity Scoring</div>
+        <div class="mod-pill">Ownership Transitions</div>
+        <div class="mod-pill">Compliance Triggers</div>
+        <div class="mod-pill">Deal Ranking</div>
+      </div>
+      <div class="mod-footer">
+        <div class="mod-meta">Cross-module · All data sources</div>
+        <div class="mod-cta" style="opacity:.4">Coming soon</div>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-logo"><strong>buildnyc.ai</strong> — NYC Construction &amp; Real Estate Intelligence</div>
+  <div class="footer-links">
+    <a class="footer-link" href="#">Privacy</a>
+    <a class="footer-link" href="#">Terms</a>
+    <a class="footer-link" href="#">API</a>
+    <a class="footer-link" href="#">Status</a>
+    <a class="footer-link" href="#">Contact</a>
+  </div>
+</footer>
+
+<!-- ── MODAL ── -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-title">Schedule a Briefing</div>
+    <div class="modal-sub">
+      Tell us about your firm and which modules are most relevant.
+      We'll follow up within one business day.
+    </div>
+    <form id="requestForm" onsubmit="submitForm(event)">
+      <div class="field">
+        <label>Name</label>
+        <input id="ra-name" type="text" placeholder="Your name" required>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input id="ra-email" type="email" placeholder="you@firm.com" required>
+      </div>
+      <div class="field">
+        <label>Firm</label>
+        <input id="ra-firm" type="text" placeholder="Firm name">
+      </div>
+      <div class="field">
+        <label>Module interest</label>
+        <select id="ra-module">
+          <option value="All modules">All modules</option>
+          <option value="Pipeline Intelligence">Pipeline Intelligence (MOD-01)</option>
+          <option value="Geotechnical Intelligence">Geotechnical Intelligence (MOD-02)</option>
+          <option value="Construction Pipeline">Construction Pipeline (MOD-03)</option>
+          <option value="Labor Intelligence">Labor Intelligence (MOD-04)</option>
+          <option value="Ownership & Entity Graph">Ownership &amp; Entity Graph (MOD-05)</option>
+          <option value="Due Diligence Reports">Due Diligence Reports (MOD-06)</option>
+          <option value="Residential Intelligence">Residential Intelligence (MOD-07)</option>
+          <option value="Retail Intelligence">Retail Intelligence (MOD-08)</option>
+          <option value="Plan Examiner Intelligence">Plan Examiner Intelligence (MOD-09)</option>
+          <option value="Tenant Mapping">Tenant Mapping (MOD-10)</option>
+          <option value="Contractor Acquisition">Contractor Acquisition (MOD-11)</option>
+          <option value="Business Development Opportunity">Business Development Opportunity (MOD-12)</option>
+        </select>
+      </div>
+      <button class="modal-submit" type="submit">Request Briefing</button>
+    </form>
+  </div>
+</div>
+
+<script>
+// ── Compliance module bar chart ───────────────────────────────────────────────
+const compData = [
+  { name: "Portfolio A", score: 28, color: "#15803d" },
+  { name: "Portfolio B", score: 28, color: "#15803d" },
+  { name: "Portfolio C", score: 26, color: "#1a4fd6" },
+  { name: "Portfolio D", score: 24, color: "#1a4fd6" },
+  { name: "Portfolio E", score: 24, color: "#1a4fd6" },
+  { name: "Portfolio F", score: 23, color: "#b8c5d6" },
+  { name: "Portfolio G", score: 20, color: "#b8c5d6" },
+  { name: "Portfolio H", score: 20, color: "#b8c5d6" },
+];
+
+const chartEl = document.getElementById("compChart");
+compData.forEach(d => {
+  const row = document.createElement("div");
+  row.className = "bar-row";
+  row.innerHTML = `
+    <div class="bar-name">${d.name}</div>
+    <div class="bar-track">
+      <div class="bar-fill" style="width:0%; background:${d.color}" data-w="${d.score / 28 * 100}%"></div>
+    </div>
+    <div class="bar-val">${d.score}</div>
+  `;
+  chartEl.appendChild(row);
+});
+requestAnimationFrame(() => {
+  setTimeout(() => {
+    document.querySelectorAll(".bar-fill").forEach(el => {
+      el.style.width = el.dataset.w;
+    });
+  }, 150);
+});
+
+// ── Search ────────────────────────────────────────────────────────────────────
+function doSearch() {
+  const q = document.getElementById("searchInput").value.trim();
+  if (q) window.location.href = `/search?q=${encodeURIComponent(q)}`;
+}
+document.getElementById("searchInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") doSearch();
+});
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openModal()  { document.getElementById("modal").classList.add("open"); }
+function closeModal() { document.getElementById("modal").classList.remove("open"); }
+document.getElementById("modal").addEventListener("click", e => {
+  if (e.target === document.getElementById("modal")) closeModal();
+});
+
+const SB = 'https://dvuesyuthwfyclapaviv.supabase.co';
+const AK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dWVzeXV0aHdmeWNsYXBhdml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwMDY4ODQsImV4cCI6MjA4NDU4Mjg4NH0.BarPXD9CD4eW_PVq6KefDT5sFekDKcsUWCSRYlngKEA';
+
+async function submitForm(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector(".modal-submit");
+  btn.textContent = "Sending…"; btn.disabled = true;
+  try {
+    const r = await fetch(`${SB}/rest/v1/access_requests`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": AK,
+        "Authorization": `Bearer ${AK}`,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        name: document.getElementById("ra-name").value,
+        email: document.getElementById("ra-email").value,
+        firm: document.getElementById("ra-firm").value,
+        module_interest: document.getElementById("ra-module").value,
+      })
+    });
+    if (!r.ok) throw new Error(`Server error ${r.status}`);
+    btn.textContent = "Request received";
+    setTimeout(closeModal, 2000);
+  } catch {
+    btn.textContent = "Error — try again";
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ECB Violation Intelligence — MOD-04 — BuildNYC</title>
+<meta name="description" content="The complete ECB enforcement record — violations, hearings, decisions, and accruing penalties — linked to buildings, owners, and contractors across the entire city.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #060918;
+  --bg2:     #0c1225;
+  --bg3:     #111d35;
+  --border:  #1a2840;
+  --text:    #eef1f8;
+  --text2:   #7d90b0;
+  --text3:   #3d5070;
+  --navy:    #4080e0;
+  --blue:    #4080e0;
+  --live:    #22c55e;
+  --red:     #e05050;
+  --amber:   #d97706;
+  --accent:  #dc2626;
+  --mono:    'IBM Plex Mono', monospace;
+  --sans:    'IBM Plex Sans', system-ui, sans-serif;
+  --cond:    'IBM Plex Sans Condensed', system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.5;}a{color:inherit;text-decoration:none;}
+
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:56px;background:rgba(6,9,24,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
+.nav-logo{font-family:var(--cond);font-size:18px;font-weight:700;letter-spacing:.06em;color:var(--navy);text-transform:uppercase;}
+.nav-logo span{color:var(--text);}
+.nav-links{display:flex;align-items:center;gap:32px;}
+.nav-links a{font-size:15px;font-weight:400;color:var(--text2);transition:color .15s;}
+.nav-links a:hover{color:var(--text);}
+.nav-cta{font-size:13px;font-weight:600;background:var(--navy);color:#fff;border:none;padding:8px 20px;cursor:pointer;transition:background .15s;border-radius:2px;}
+.nav-cta:hover{background:var(--blue);}
+.nav-login{font-size:13px;font-weight:500;color:var(--text2);padding:8px 16px;border:1px solid var(--border);border-radius:2px;transition:border-color .15s,color .15s;}
+.nav-login:hover{border-color:var(--text2);color:var(--text);}
+
+.hero{border-bottom:1px solid var(--border);padding:72px 56px;max-width:1200px;margin:0 auto;}
+.hero-eyebrow{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.hero-code{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;border:1px solid rgba(220,38,38,.3);background:rgba(220,38,38,.06);padding:4px 10px;border-radius:2px;}
+.hero-module{font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--text3);text-transform:uppercase;}
+.hero h1{font-family:var(--cond);font-size:clamp(44px,5.5vw,72px);font-weight:700;letter-spacing:.02em;line-height:1.02;color:var(--text);margin-bottom:24px;}
+.hero-sub{font-size:17px;color:var(--text2);line-height:1.75;max-width:620px;margin-bottom:40px;}
+.hero-actions{display:flex;gap:12px;align-items:center;}
+.btn-primary{font-size:14px;font-weight:600;background:var(--navy);color:#fff;border:none;padding:12px 28px;cursor:pointer;transition:background .15s;border-radius:2px;display:inline-block;}
+.btn-primary:hover{background:var(--blue);}
+.btn-secondary{font-size:14px;font-weight:500;background:transparent;color:var(--text2);border:1px solid var(--border);padding:12px 28px;cursor:pointer;transition:color .15s,border-color .15s;border-radius:2px;display:inline-block;}
+.btn-secondary:hover{color:var(--text);border-color:var(--text2);}
+
+.stats-band{border-bottom:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr);}
+.stat-cell{padding:28px 40px;border-right:1px solid var(--border);}
+.stat-cell:last-child{border-right:none;}
+.stat-val{font-family:var(--mono);font-size:32px;font-weight:500;color:var(--accent);letter-spacing:-.01em;line-height:1;margin-bottom:6px;}
+.stat-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;}
+
+.features{border-bottom:1px solid var(--border);}
+.features-header{padding:40px 56px 0;max-width:1200px;margin:0 auto;}
+.section-label{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;margin-bottom:24px;display:flex;align-items:center;gap:10px;}
+.section-label::after{content:'';display:block;flex:1;height:1px;background:var(--border);}
+.features-grid{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--border);max-width:1200px;margin:0 auto;}
+.feat{padding:40px 48px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);}
+.feat:nth-child(even){border-right:none;}
+.feat:nth-last-child(-n+2){border-bottom:none;}
+.feat-bar{width:24px;height:3px;background:var(--accent);margin-bottom:16px;border-radius:2px;}
+.feat-title{font-family:var(--cond);font-size:18px;font-weight:700;letter-spacing:.02em;color:var(--text);margin-bottom:10px;}
+.feat-body{font-size:15px;color:var(--text2);line-height:1.7;margin-bottom:14px;}
+.feat-tags{display:flex;gap:6px;flex-wrap:wrap;}
+.feat-tag{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--text3);border:1px solid var(--border);padding:3px 8px;text-transform:uppercase;background:var(--bg2);border-radius:2px;}
+
+.sources{border-bottom:1px solid var(--border);padding:28px 56px;max-width:1200px;margin:0 auto;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;}
+.sources-label{font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--text3);text-transform:uppercase;white-space:nowrap;padding-top:4px;flex-shrink:0;}
+.sources-tags{display:flex;flex-wrap:wrap;gap:8px;}
+.stag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--text2);border:1px solid var(--border);padding:4px 10px;text-transform:uppercase;background:var(--bg2);border-radius:2px;}
+
+.cta-wrap{padding:64px 56px;max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap;border-bottom:1px solid var(--border);}
+.cta-left h2{font-family:var(--cond);font-size:clamp(26px,3vw,40px);font-weight:700;letter-spacing:.02em;line-height:1.1;margin-bottom:12px;color:var(--text);}
+.cta-left p{font-size:16px;color:var(--text2);line-height:1.7;max-width:480px;}
+.cta-right{display:flex;flex-direction:column;gap:10px;}
+
+footer{padding:28px 40px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;border-top:1px solid var(--border);}
+.footer-logo{font-family:var(--cond);font-size:14px;font-weight:700;letter-spacing:.06em;color:var(--navy);text-transform:uppercase;}
+.footer-logo span{color:var(--text2);}
+.footer-links{display:flex;gap:28px;}
+.footer-links a{font-size:13px;color:var(--text3);transition:color .15s;}
+.footer-links a:hover{color:var(--text2);}
+.footer-copy{font-size:12px;color:var(--text3);}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(13,27,42,.55);z-index:200;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);padding:40px;width:420px;max-width:92vw;box-shadow:0 20px 60px rgba(13,27,42,.18);}
+.modal-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--blue);text-transform:uppercase;margin-bottom:16px;}
+.modal h3{font-family:var(--cond);font-size:24px;font-weight:700;margin-bottom:8px;color:var(--text);}
+.modal p{font-size:15px;color:var(--text2);margin-bottom:28px;line-height:1.6;}
+.modal label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:5px;}
+.modal input{width:100%;padding:10px 12px;background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:14px;margin-bottom:14px;outline:none;font-family:var(--sans);transition:border-color .15s;border-radius:2px;}
+.modal input:focus{border-color:var(--blue);background:var(--bg2);}
+.modal-btns{display:flex;gap:10px;margin-top:4px;}
+.btn-cancel{flex:1;background:transparent;border:1px solid var(--border);color:var(--text2);padding:10px;font-size:13px;cursor:pointer;font-family:var(--sans);border-radius:2px;}
+.btn-submit{flex:2;background:var(--navy);color:#fff;border:1px solid var(--navy);padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans);border-radius:2px;transition:background .15s;}
+.btn-submit:hover{background:var(--blue);border-color:var(--blue);}
+
+@media(max-width:768px){
+  nav{padding:0 20px;}.hero{padding:48px 24px;}
+  .stats-band{grid-template-columns:1fr;}.stat-cell{border-right:none;border-bottom:1px solid var(--border);}
+  .features-header,.sources,.cta-wrap{padding-left:24px;padding-right:24px;}
+  .features-grid{grid-template-columns:1fr;}.feat{border-right:none;}.cta-wrap{flex-direction:column;}
+}
+.data-bar {
+  height: 36px; background: #f4f6f9; border-bottom: 1px solid #d8dde5;
+  display: flex; align-items: center; justify-content: center; gap: 32px;
+}
+.data-bar-item { font-size: 12px; color: #8a9aac; display: flex; align-items: center; gap: 6px; }
+.data-bar-item strong { color: #4a6078; font-weight: 500; }
+.data-bar-sep { color: #d8dde5; }
+</style>
+</head>
+<body>
+<div class="data-bar">
+  <span class="data-bar-item">Fewer than 15% of LL97-covered buildings are on track to meet 2030 carbon limits</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">20% of NYC contractors account for 80% of all active stop-work orders</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">Buildings that miss one ECB hearing accumulate 3× more violations within two years</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">NYC's 50 largest residential landlords operate through 1,200+ distinct LLC entities</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">Unexpected subsurface conditions are a documented cost factor in 1 in 4 Lower Manhattan excavations</span>
+</div>
+<nav>
+  <a class="nav-logo" href="/">BUILD<span>NYC</span></a>
+  <div class="nav-links">
+    <a href="/#modules">Modules</a>
+    <a href="/graph">Entity Graph</a>
+    <a href="/pricing">Pricing</a>
+    <a href="mailto:tim@buildnyc.ai">Contact</a>
+    <a class="nav-login" href="/login">Login</a>
+    <button class="nav-cta" onclick="openModal()">Request Access</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">
+    <span class="hero-code">MOD-04</span>
+    <span class="hero-module">ECB Violation Intelligence</span>
+  </div>
+  <h1>Every violation.<br>Every fine. Every respondent.</h1>
+  <p class="hero-sub">The complete ECB enforcement record — violations, hearings, decisions, and accruing penalties — linked to buildings, owners, and contractors across the entire city.</p>
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="openModal()">Schedule a Briefing</button>
+    <a class="btn-secondary" href="/login">Login to Platform</a>
+  </div>
+</div>
+
+<div class="stats-band">
+  <div class="stat-cell"><div class="stat-val">1.7M+</div><div class="stat-lbl">Violations on Record</div></div>
+  <div class="stat-cell"><div class="stat-val">$2B+</div><div class="stat-lbl">Outstanding Penalties</div></div>
+  <div class="stat-cell"><div class="stat-val">48hr</div><div class="stat-lbl">Refresh Cadence</div></div>
+</div>
+
+<div class="features">
+  <div class="features-header">
+    <div class="section-label">Capabilities</div>
+  </div>
+  <div class="features-grid">
+    <div class="feat">
+      <div class="feat-bar"></div>
+      <div class="feat-title">Violation Ledger by Building</div>
+      <div class="feat-body">Every ECB violation on record for any NYC property — violation class, respondent, served date, hearing outcome, and current penalty balance with accrual status.</div>
+      <div class="feat-tags"><span class="feat-tag">Class 1</span><span class="feat-tag">Class 2</span><span class="feat-tag">Default</span></div>
+    </div>
+    <div class="feat">
+      <div class="feat-bar"></div>
+      <div class="feat-title">Respondent Identity Resolution</div>
+      <div class="feat-body">Violation respondents resolved against the beneficial ownership graph — surfacing individual principals behind LLCs and identifying cross-portfolio penalty exposure.</div>
+      <div class="feat-tags"><span class="feat-tag">LLC</span><span class="feat-tag">Principal</span><span class="feat-tag">Cross-portfolio</span></div>
+    </div>
+    <div class="feat">
+      <div class="feat-bar"></div>
+      <div class="feat-title">Outstanding Balance Aggregation</div>
+      <div class="feat-body">Aggregate outstanding ECB balances by owner, portfolio, and property — including accrued interest on uncured defaults.</div>
+      <div class="feat-tags"><span class="feat-tag">Balance</span><span class="feat-tag">Accrued</span><span class="feat-tag">Liens</span></div>
+    </div>
+    <div class="feat">
+      <div class="feat-bar"></div>
+      <div class="feat-title">Contractor Violation Attribution</div>
+      <div class="feat-body">ECB violations attributed to the contractor of record at time of issuance — enabling GC due diligence that accounts for enforcement history, not just license status.</div>
+      <div class="feat-tags"><span class="feat-tag">GC Record</span><span class="feat-tag">License</span><span class="feat-tag">History</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="sources">
+  <span class="sources-label">Data Sources</span>
+  <div class="sources-tags"><span class="stag">NYC ECB Violation Database</span><span class="stag">DOB Inspection Reports</span><span class="stag">DOB Contractor Registry</span></div>
+</div>
+
+<div class="cta-wrap">
+  <div class="cta-left">
+    <h2>Surface enforcement exposure before you close.</h2>
+    <p>ECB liability follows ownership — know the balance before it becomes yours.</p>
+  </div>
+  <div class="cta-right">
+    <button class="btn-primary" style="width:220px;" onclick="openModal()">Schedule a Briefing</button>
+    <a class="btn-secondary" style="text-align:center;width:220px;" href="/pricing">View Pricing</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">BUILD<span>NYC</span></div>
+  <div class="footer-links">
+    <a href="/pricing">Pricing</a>
+    <a href="/graph">Entity Graph</a>
+    <a href="mailto:tim@buildnyc.ai">Contact</a>
+    <a href="/terms">Terms &amp; Data Use</a>
+  </div>
+  <div class="footer-copy">&copy; 2025 BuildNYC Intelligence. All rights reserved.</div>
+</footer>
+
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-eyebrow">MOD-04 — ECB Violation Intelligence</div>
+    <h3>Schedule a Briefing</h3>
+    <p>Provide your details and we will reach out to schedule a demonstration and provision platform access.</p>
+    <form id="req-form" onsubmit="submitRequest(event)">
+      <label>Name</label>
+      <input type="text" id="req-name" placeholder="Your name" required>
+      <label>Work Email</label>
+      <input type="email" id="req-email" placeholder="you@firm.com" required>
+      <label>Firm / Organization</label>
+      <input type="text" id="req-firm" placeholder="Firm name">
+      <div class="modal-btns">
+        <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-submit" id="submit-btn">Submit Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openModal(){document.getElementById('overlay').classList.add('open');}
+function closeModal(e){if(!e||e.target===document.getElementById('overlay'))document.getElementById('overlay').classList.remove('open');}
+function submitRequest(e){
+  e.preventDefault();
+  var n=document.getElementById('req-name').value.trim();
+  var em=document.getElementById('req-email').value.trim();
+  var f=document.getElementById('req-firm').value.trim();
+  var s=encodeURIComponent('BuildNYC Access Request — MOD-04 — '+(f||n));
+  var b=encodeURIComponent('Name: '+n+'\nEmail: '+em+'\nFirm: '+f+'\nModule: MOD-04 ECB VIOLATION INTELLIGENCE');
+  window.location.href='mailto:tim@buildnyc.ai?subject='+s+'&body='+b;
+  setTimeout(function(){closeModal();},1200);
+}
+</script>
+</body>
+</html>

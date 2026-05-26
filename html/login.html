@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — BuildNYC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg:     #060918;
+  --bg2:    #0c1225;
+  --bg3:    #111d35;
+  --border: #1a2840;
+  --border2:#243552;
+  --text:   #eef1f8;
+  --text2:  #7d90b0;
+  --text3:  #3d5070;
+  --blue:   #4080e0;
+  --red:    #e05050;
+  --sans:   'IBM Plex Sans', system-ui, sans-serif;
+  --cond:   'IBM Plex Sans Condensed', sans-serif;
+  --mono:   'IBM Plex Mono', monospace;
+}
+html, body {
+  height: 100%;
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+/* ── Wordmark ── */
+.wordmark {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 48px;
+}
+.wordmark-mark {
+  width: 32px; height: 32px;
+  background: var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 14px; font-weight: 600; color: #fff;
+}
+.wordmark-text {
+  font-family: var(--cond); font-size: 18px; font-weight: 700;
+  color: var(--text); letter-spacing: .01em;
+}
+.wordmark-tld { color: var(--text3); }
+
+/* ── Login box ── */
+.box {
+  width: 100%; max-width: 380px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+}
+.box-header {
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.box-title {
+  font-family: var(--cond); font-size: 16px; font-weight: 700;
+  color: var(--text); letter-spacing: .01em; margin-bottom: 4px;
+}
+.box-sub {
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.box-body { padding: 24px 28px 28px; }
+
+label {
+  display: block;
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  color: var(--text3); letter-spacing: .1em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono); font-size: 15px;
+  letter-spacing: .12em;
+  outline: none;
+  transition: border-color .15s;
+  margin-bottom: 16px;
+}
+input[type="password"]:focus { border-color: var(--blue); }
+input[type="password"]::placeholder {
+  color: var(--text3); letter-spacing: .06em; font-size: 13px;
+}
+button[type="submit"] {
+  width: 100%; padding: 12px;
+  background: var(--blue); border: none;
+  font-family: var(--sans); font-size: 14px; font-weight: 600;
+  color: #fff; cursor: pointer;
+  transition: opacity .15s;
+}
+button[type="submit"]:hover { opacity: .88; }
+button[type="submit"]:disabled { opacity: .4; cursor: default; }
+
+.err {
+  font-family: var(--mono); font-size: 12px; color: var(--red);
+  margin-top: 12px; min-height: 16px; letter-spacing: .03em;
+}
+
+.box-footer {
+  padding: 16px 28px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 8px;
+}
+.box-footer a {
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  text-decoration: none; letter-spacing: .04em;
+  transition: color .15s;
+}
+.box-footer a:hover { color: var(--text2); }
+
+/* ── Bottom bar ── */
+.bottom {
+  margin-top: 40px;
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: .06em; text-align: center; line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<div class="wordmark">
+  <div class="wordmark-mark">B</div>
+  <span class="wordmark-text">build<span class="wordmark-tld">nyc.ai</span></span>
+</div>
+
+<div class="box">
+  <div class="box-header">
+    <div class="box-title">Platform Access</div>
+    <div class="box-sub">NYC Construction &amp; Real Estate Intelligence</div>
+  </div>
+  <div class="box-body">
+    <form id="loginForm" autocomplete="off">
+      <label for="code">Access Code</label>
+      <input type="password" id="code" placeholder="BNYC-XXXX-XXXX" autofocus spellcheck="false">
+      <button type="submit" id="btn">Enter Platform</button>
+      <div class="err" id="err"></div>
+    </form>
+  </div>
+  <div class="box-footer">
+    <a href="/pricing">View plans</a>
+    <a href="mailto:tim@buildnyc.ai">Request access</a>
+    <a href="#">Terms</a>
+  </div>
+</div>
+
+<div class="bottom">
+  Don't have a code? Contact <a href="mailto:tim@buildnyc.ai" style="color:var(--text2)">tim@buildnyc.ai</a>
+</div>
+
+<script>
+var rawNext = new URLSearchParams(window.location.search).get('next') || '/app';
+// Validate redirect target — must be a relative path (no protocol-relative or absolute URLs)
+var next = (rawNext.startsWith('/') && !rawNext.startsWith('//')) ? rawNext : '/app';
+
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var code = document.getElementById('code').value.trim().toUpperCase();
+  if (!code) return;
+  var btn = document.getElementById('btn'), err = document.getElementById('err');
+  btn.disabled = true;
+  btn.textContent = 'Verifying…';
+  err.textContent = '';
+  window.location.href = '/login?bnyc=' + encodeURIComponent(code) + '&next=' + encodeURIComponent(next);
+});
+</script>
+</body>
+</html>

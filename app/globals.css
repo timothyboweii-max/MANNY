@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --text:   #1d1d1f;
+  --text2:  #6e6e73;
+  --text3:  #86868b;
+  --bg:     #ffffff;
+  --bg2:    #f5f5f7;
+  --bg3:    #e8e8ed;
+  --border: #d2d2d7;
+  --blue:   #0071e3;
+  --green:  #1a9e45;
+  --red:    #c9252d;
+  --amber:  #b45309;
+  --pill:   980px;
+
+  /* Safe-area insets for notched devices */
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+html, body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: #1d1d1f;
+  background: #ffffff;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Apply safe-area padding to the main page container */
+body {
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
+  /* min-height handles iOS Safari's address bar that shrinks viewport */
+  min-height: 100vh;
+  min-height: 100dvh; /* dynamic viewport height — accounts for iOS chrome */
+}
+
+/* PWA standalone display tweaks */
+@media (display-mode: standalone) {
+  body {
+    padding-top: var(--safe-area-top);
+    padding-bottom: var(--safe-area-bottom);
+  }
+}
+
+/* Touch target minimum — 44px per Apple HIG, 48dp per Material */
+button, a, input, select, textarea {
+  min-height: 44px;
+}
+
+/* Override min-height for inline links and pills that shouldn't grow */
+.citation-pill, a.inline-link {
+  min-height: 0;
+}
+
+/* Prevent iOS auto-zoom on focused inputs (font-size must be ≥16px) */
+input, select, textarea {
+  font-size: 16px;
+}
+
+/* Smooth scrolling on iOS */
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+.answer-prose {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1d1d1f;
+}
+
+.answer-prose p { margin-bottom: 1em; }
+.answer-prose ul { margin-bottom: 1em; padding-left: 1.5em; }
+.answer-prose li { margin-bottom: 0.5em; list-style: disc; }
+
+.citation-pill {
+  display: inline-block;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  background: rgba(0, 113, 227, 0.08);
+  border: 1px solid rgba(0, 113, 227, 0.2);
+  border-radius: 9999px;
+  color: #0071e3;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+
+.citation-pill:hover, .citation-pill:active {
+  background: rgba(0, 113, 227, 0.14);
+  color: #0071e3;
+}
+
+/* Mobile keyboard handling — when focused, ensure input is visible */
+@media (max-width: 640px) {
+  input[type="text"]:focus,
+  input[type="email"]:focus {
+    scroll-margin-top: 100px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-split { flex-direction: column !important; }
+  .hero-left-panel { width: 100% !important; min-width: 0 !important; padding: 48px 24px 40px !important; box-shadow: none !important; }
+  .hero-right-panel { height: 55vw !important; min-height: 240px !important; flex: none !important; }
+}

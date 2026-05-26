@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Due Diligence Intelligence — BuildNYC</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:       #07070e;
+  --sur:      #0d0d18;
+  --sur2:     #121220;
+  --sur3:     #181828;
+  --glass:    rgba(7,7,14,.96);
+  --text:     #dddde8;
+  --text2:    #7a7a96;
+  --text3:    #3e3e58;
+  --border:   #191928;
+  --border2:  #222238;
+  --accent:   #6366f1;
+  --accent2:  #818cf8;
+  --adim:     rgba(99,102,241,.1);
+  --aborder:  rgba(99,102,241,.22);
+  --red:      #f87171;
+  --redim:    rgba(248,113,113,.1);
+  --reborder: rgba(248,113,113,.22);
+  --amber:    #fbbf24;
+  --amdim:    rgba(251,191,36,.1);
+  --amborder: rgba(251,191,36,.2);
+  --green:    #34d399;
+  --gredim:   rgba(52,211,153,.1);
+  --greborder:rgba(52,211,153,.2);
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'SF Mono', 'Fira Code', Consolas, monospace;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  grid-template-columns: 240px 1fr;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ TOP BAR */
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  z-index: 100;
+  padding: 0 20px 0 0;
+}
+
+.topbar-brand {
+  width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  flex-shrink: 0;
+}
+.brand-mark {
+  width: 26px; height: 26px;
+  background: linear-gradient(135deg, var(--accent) 0%, #a78bfa 100%);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+  letter-spacing: -.5px; flex-shrink: 0;
+}
+.brand-text {
+  font-size: 12px; font-weight: 600; color: var(--text2);
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.brand-module {
+  font-size: 11px; color: var(--text3);
+  margin-top: 1px; letter-spacing: .02em;
+}
+
+.topbar-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 8px 16px;
+  background: var(--sur2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.topbar-search:focus-within {
+  border-color: var(--aborder);
+  box-shadow: 0 0 0 3px rgba(99,102,241,.06);
+}
+.search-icon {
+  padding: 0 12px;
+  color: var(--text3);
+  font-size: 14px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.topbar-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-family: var(--font);
+  color: var(--text);
+  padding: 9px 0;
+}
+.topbar-input::placeholder { color: var(--text3); }
+.topbar-run {
+  padding: 0 16px;
+  height: 100%;
+  background: var(--accent);
+  border: none;
+  font-size: 12px; font-weight: 600;
+  font-family: var(--font);
+  color: #fff;
+  cursor: pointer;
+  letter-spacing: .03em;
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.topbar-run:hover { background: var(--accent2); }
+.topbar-run:disabled { background: var(--sur3); color: var(--text3); cursor: default; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.topbar-btn {
+  padding: 6px 12px;
+  font-size: 11px; font-weight: 500;
+  color: var(--text2);
+  background: var(--sur2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all .15s;
+  letter-spacing: .02em;
+}
+.topbar-btn:hover { color: var(--text); border-color: var(--border2); background: var(--sur3); }
+.topbar-btn.primary {
+  color: var(--accent2);
+  border-color: var(--aborder);
+  background: var(--adim);
+}
+.topbar-btn.primary:hover { background: rgba(99,102,241,.16); }
+.topbar-btn[style*="display:none"] { display: none !important; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ LEFT PANEL */
+.sidebar {
+  border-right: 1px solid var(--border);
+  background: var(--sur);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-section {
+  padding: 16px 14px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-label {
+  font-size: 9px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+
+.nav-items { display: flex; flex-direction: column; gap: 1px; }
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px; color: var(--text2);
+  cursor: pointer;
+  transition: all .1s;
+  text-decoration: none;
+}
+.nav-item:hover { background: var(--sur2); color: var(--text); }
+.nav-item.active { background: var(--adim); color: var(--accent2); }
+.nav-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--text3);
+  flex-shrink: 0;
+}
+.nav-item.red .nav-dot   { background: var(--red); }
+.nav-item.amber .nav-dot { background: var(--amber); }
+.nav-item.green .nav-dot { background: var(--green); }
+
+.recent-items { display: flex; flex-direction: column; gap: 2px; }
+.recent-item {
+  padding: 7px 8px;
+  border-radius: 5px;
+  font-size: 11px; color: var(--text2);
+  cursor: pointer;
+  transition: all .1s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.4;
+}
+.recent-item:hover { background: var(--sur2); color: var(--text); }
+.recent-item .ri-addr { color: var(--text); font-weight: 500; font-size: 11px; }
+.recent-item .ri-meta { color: var(--text3); font-size: 10px; margin-top: 1px; }
+
+.sidebar-scroll { flex: 1; overflow-y: auto; }
+.sidebar-scroll::-webkit-scrollbar { width: 3px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ MAIN */
+.main {
+  overflow-y: auto;
+  position: relative;
+}
+.main::-webkit-scrollbar { width: 4px; }
+.main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── Empty state ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 40px;
+  text-align: center;
+}
+.empty-icon {
+  width: 52px; height: 52px;
+  background: var(--adim);
+  border: 1px solid var(--aborder);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.empty-title {
+  font-size: 16px; font-weight: 600; color: var(--text);
+  margin-bottom: 8px; letter-spacing: -.02em;
+}
+.empty-sub {
+  font-size: 13px; color: var(--text2); line-height: 1.6;
+  max-width: 360px; margin-bottom: 28px;
+}
+.example-queries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%; max-width: 420px;
+  text-align: left;
+}
+.example-q {
+  padding: 10px 14px;
+  background: var(--sur2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  font-size: 12px; color: var(--text2);
+  cursor: pointer;
+  transition: all .15s;
+  display: flex; align-items: center; gap: 10px;
+}
+.example-q:hover { border-color: var(--aborder); color: var(--text); background: var(--sur3); }
+.example-q-icon { font-size: 14px; flex-shrink: 0; }
+
+/* ── Loading skeleton ── */
+.loading-state {
+  padding: 32px 40px;
+}
+.loading-header {
+  margin-bottom: 24px;
+}
+.loading-title-skel {
+  height: 22px; width: 320px; max-width: 100%;
+  background: var(--sur2);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+.loading-sub-skel {
+  height: 13px; width: 200px;
+  background: var(--sur2);
+  border-radius: 3px;
+  animation: shimmer 1.5s ease-in-out infinite .2s;
+}
+.loading-sources {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+.source-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  border: 1px solid var(--border2);
+  color: var(--text3);
+  background: var(--sur);
+}
+.source-pill.active {
+  border-color: var(--aborder);
+  color: var(--accent2);
+  background: var(--adim);
+}
+.source-pill.done {
+  border-color: var(--greborder);
+  color: var(--green);
+  background: var(--gredim);
+}
+.source-pulse {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+@keyframes shimmer {
+  0%,100%{opacity:.4} 50%{opacity:.7}
+}
+
+/* ── Report document ── */
+.report {
+  padding: 32px 40px 60px;
+  max-width: 900px;
+}
+
+.report-header {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border2);
+}
+.report-stamp {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 12px;
+}
+.report-stamp-label {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: var(--adim);
+  border: 1px solid var(--aborder);
+  padding: 3px 8px; border-radius: 4px;
+}
+.report-stamp-date {
+  font-size: 11px; color: var(--text3);
+  font-family: var(--mono);
+}
+.report-subject {
+  font-size: 22px; font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.report-meta {
+  display: flex; gap: 16px; flex-wrap: wrap;
+}
+.report-meta-item {
+  font-size: 11px; color: var(--text3);
+  font-family: var(--mono);
+  display: flex; align-items: center; gap: 4px;
+}
+.report-meta-item span { color: var(--text2); }
+
+/* Risk summary */
+.risk-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.risk-card {
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--sur);
+}
+.risk-card.critical { border-color: var(--reborder); background: var(--redim); }
+.risk-card.watch    { border-color: var(--amborder); background: var(--amdim); }
+.risk-card.clean    { border-color: var(--greborder); background: var(--gredim); }
+.risk-card-label {
+  font-size: 9px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; margin-bottom: 6px;
+}
+.risk-card.critical .risk-card-label { color: var(--red); }
+.risk-card.watch    .risk-card-label { color: var(--amber); }
+.risk-card.clean    .risk-card-label { color: var(--green); }
+.risk-card-count {
+  font-size: 28px; font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.risk-card.critical .risk-card-count { color: var(--red); }
+.risk-card.watch    .risk-card-count { color: var(--amber); }
+.risk-card.clean    .risk-card-count { color: var(--green); }
+.risk-card-desc { font-size: 11px; color: var(--text2); line-height: 1.4; }
+
+/* Report content sections */
+.report-content { }
+
+.report-content h1 {
+  font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text2);
+  margin: 28px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.report-content h1::before {
+  content: '';
+  display: inline-block;
+  width: 3px; height: 13px;
+  background: var(--accent);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.report-content h2 {
+  font-size: 13px; font-weight: 600;
+  color: var(--text);
+  margin: 18px 0 8px;
+}
+.report-content h3 {
+  font-size: 12px; font-weight: 600;
+  color: var(--accent2);
+  margin: 14px 0 6px;
+  letter-spacing: .02em;
+}
+.report-content p {
+  font-size: 13px; color: var(--text2);
+  line-height: 1.75;
+  margin: 6px 0;
+}
+.report-content strong { color: var(--text); font-weight: 600; }
+.report-content em { color: var(--text3); font-style: normal; }
+
+.report-content ul, .report-content ol {
+  margin: 8px 0 8px 18px;
+}
+.report-content li {
+  font-size: 13px; color: var(--text2);
+  line-height: 1.7;
+  margin: 3px 0;
+}
+.report-content li strong { color: var(--text); }
+
+.report-content table {
+  width: 100%; border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 12px;
+}
+.report-content th {
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text3);
+  background: var(--sur2);
+  border-bottom: 1px solid var(--border2);
+}
+.report-content td {
+  padding: 8px 12px;
+  color: var(--text2);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  vertical-align: top;
+}
+.report-content tr:hover td { background: rgba(99,102,241,.03); }
+
+.report-content blockquote {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--sur2);
+  border-radius: 0 6px 6px 0;
+  font-size: 13px; color: var(--text2);
+  line-height: 1.65;
+}
+
+/* Risk flag inline */
+.report-content .flag-red   { color: var(--red); font-weight: 600; }
+.report-content .flag-amber { color: var(--amber); font-weight: 600; }
+.report-content .flag-green { color: var(--green); font-weight: 600; }
+
+/* Checklist items */
+.report-content input[type="checkbox"] { display: none; }
+
+/* Divider */
+.report-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 24px 0;
+}
+
+/* ── Follow-up input ── */
+.followup {
+  position: sticky;
+  bottom: 0;
+  background: linear-gradient(to top, var(--bg) 80%, transparent);
+  padding: 20px 40px 24px;
+  max-width: 900px;
+}
+.followup-wrap {
+  display: flex;
+  gap: 8px;
+  background: var(--sur2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 4px 4px 4px 14px;
+  transition: border-color .15s;
+}
+.followup-wrap:focus-within { border-color: var(--aborder); }
+.followup-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-family: var(--font);
+  color: var(--text);
+  padding: 8px 0;
+}
+.followup-input::placeholder { color: var(--text3); }
+.followup-btn {
+  padding: 7px 16px;
+  background: var(--sur3);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  font-size: 12px; font-weight: 500;
+  font-family: var(--font);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.followup-btn:hover { background: var(--adim); border-color: var(--aborder); color: var(--accent2); }
+.followup-btn:disabled { opacity: .4; cursor: default; }
+
+/* ── Print styles ── */
+@media print {
+  body { background:var(--bg2); color: #000; display: block; height: auto; overflow: auto; }
+  .topbar, .sidebar, .followup, .topbar-actions { display: none; }
+  .main { overflow: visible; }
+  .report { padding: 20px; max-width: 100%; }
+  .report-content h1 { color: #333; border-bottom: 1px solid #ccc; }
+  .report-content p, .report-content li { color: #444; }
+  .report-content td, .report-content th { border-color: #ddd; color: #333; }
+  .risk-summary { break-inside: avoid; }
+}
+
+@media (max-width: 768px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 48px 1fr; }
+  .sidebar { display: none; }
+  .report { padding: 20px 16px 60px; }
+  .followup { padding: 12px 16px 16px; }
+  .risk-summary { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-mark">B</div>
+    <div>
+      <div class="brand-text">BuildNYC</div>
+      <div class="brand-module">Due Diligence</div>
+    </div>
+  </div>
+
+  <div class="topbar-search">
+    <span class="search-icon">⌕</span>
+    <input type="text" class="topbar-input" id="mainInput"
+      placeholder="Enter address, BBL, BIN, or contractor name…"
+      autocomplete="off" spellcheck="false" />
+    <button class="topbar-run" id="runBtn" onclick="runReport()">Generate Report</button>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="topbar-btn primary" id="printBtn" style="display:none" onclick="window.print()">↓ Print / PDF</button>
+    <button class="topbar-btn" onclick="newReport()">New Report</button>
+  </div>
+</div>
+
+<!-- ── LEFT SIDEBAR ── -->
+<div class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Report Sections</div>
+    <div class="nav-items" id="navItems">
+      <div class="nav-item" style="color:var(--text3); font-size:11px; padding:4px 8px;">
+        Run a report to see sections
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-section sidebar-scroll">
+    <div class="sidebar-label">Recent Reports</div>
+    <div class="recent-items" id="recentItems">
+      <div class="recent-item" onclick="loadExample('432 Park Avenue, Manhattan')">
+        <div class="ri-addr">432 Park Avenue</div>
+        <div class="ri-meta">Example · Manhattan</div>
+      </div>
+      <div class="recent-item" onclick="loadExample('200 West 57th Street, Manhattan')">
+        <div class="ri-addr">200 West 57th Street</div>
+        <div class="ri-meta">Example · Manhattan</div>
+      </div>
+      <div class="recent-item" onclick="loadExample('30 Hudson Yards, Manhattan')">
+        <div class="ri-addr">30 Hudson Yards</div>
+        <div class="ri-meta">Example · Hudson Yards</div>
+      </div>
+      <div class="recent-item" onclick="loadExample('450 Grand Concourse, Bronx')">
+        <div class="ri-addr">450 Grand Concourse</div>
+        <div class="ri-meta">Example · Bronx</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:12px 14px; border-top:1px solid var(--border); margin-top:auto; flex-shrink:0;">
+    <div style="font-size:10px; color:var(--text3); line-height:1.6;">
+      Data: DOB · ECB · HPD · FDNY<br>ACRIS · PLUTO · ZAP · BIS
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN AREA ── -->
+<div class="main" id="main">
+
+  <!-- Empty state -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🔎</div>
+    <div class="empty-title">Due Diligence Intelligence</div>
+    <div class="empty-sub">Enter any NYC address, BBL, BIN, or contractor name above. The platform assembles a full DD report in seconds — violations, ownership chain, zoning, and compliance exposure.</div>
+    <div class="example-queries">
+      <div class="example-q" onclick="loadExample('Pre-acquisition DD on 200 West 57th Street')">
+        <span class="example-q-icon">🏢</span>
+        Pre-acquisition DD — 200 West 57th Street
+      </div>
+      <div class="example-q" onclick="loadExample('Full due diligence report for 432 Park Avenue Manhattan')">
+        <span class="example-q-icon">📋</span>
+        Full DD report — 432 Park Avenue
+      </div>
+      <div class="example-q" onclick="loadExample('Zoning FAR and air rights analysis at 30 Hudson Yards')">
+        <span class="example-q-icon">📐</span>
+        Zoning & air rights — 30 Hudson Yards
+      </div>
+      <div class="example-q" onclick="loadExample('Contractor DD on Turner Construction — license, SWO rate, violations')">
+        <span class="example-q-icon">🔩</span>
+        Contractor vetting — Turner Construction
+      </div>
+      <div class="example-q" onclick="loadExample('Violation exposure and open ECB balances at 450 Grand Concourse Bronx')">
+        <span class="example-q-icon">⚠️</span>
+        Violations & ECB exposure — 450 Grand Concourse
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading state (hidden by default) -->
+  <div class="loading-state" id="loadingState" style="display:none">
+    <div class="loading-header">
+      <div class="loading-title-skel"></div>
+      <div class="loading-sub-skel" style="margin-top:6px;"></div>
+    </div>
+    <div class="loading-sources" id="loadingSources">
+      <div class="source-pill active"><span class="source-pulse"></span>DOB</div>
+      <div class="source-pill">ECB</div>
+      <div class="source-pill">HPD</div>
+      <div class="source-pill">FDNY</div>
+      <div class="source-pill">ACRIS</div>
+      <div class="source-pill">PLUTO</div>
+      <div class="source-pill">ZAP</div>
+    </div>
+    <div style="height:1px;background:var(--border);margin-bottom:20px;"></div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="height:14px;width:85%;background:var(--sur2);border-radius:3px;animation:shimmer 1.5s ease-in-out infinite;"></div>
+      <div style="height:14px;width:72%;background:var(--sur2);border-radius:3px;animation:shimmer 1.5s ease-in-out infinite .1s;"></div>
+      <div style="height:14px;width:90%;background:var(--sur2);border-radius:3px;animation:shimmer 1.5s ease-in-out infinite .2s;"></div>
+      <div style="height:14px;width:65%;background:var(--sur2);border-radius:3px;animation:shimmer 1.5s ease-in-out infinite .3s;"></div>
+      <div style="height:14px;width:78%;background:var(--sur2);border-radius:3px;animation:shimmer 1.5s ease-in-out infinite .4s;"></div>
+    </div>
+  </div>
+
+  <!-- Report (hidden by default) -->
+  <div id="reportWrap" style="display:none">
+    <div class="report">
+      <div class="report-header" id="reportHeader"></div>
+      <div class="risk-summary" id="riskSummary" style="display:none"></div>
+      <div class="report-content" id="reportContent"></div>
+    </div>
+    <div class="followup">
+      <div class="followup-wrap">
+        <input type="text" class="followup-input" id="followupInput"
+          placeholder="Ask a follow-up — drill into any section, compare comps, or expand findings…"
+          autocomplete="off" />
+        <button class="followup-btn" id="followupBtn" onclick="sendFollowup()">Ask →</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SB = 'https://dvuesyuthwfyclapaviv.supabase.co';
+const AK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dWVzeXV0aHdmeWNsYXBhdml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwMDY4ODQsImV4cCI6MjA4NDU4Mjg4NH0.BarPXD9CD4eW_PVq6KefDT5sFekDKcsUWCSRYlngKEA';
+
+let history = [];
+let busy = false;
+let lastRaw = '';
+let currentSubject = '';
+
+const SOURCES = ['DOB','ECB','HPD','FDNY','ACRIS','PLUTO','ZAP'];
+
+// ── Input handling ────────────────────────────────────────────────────────────
+document.getElementById('mainInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); runReport(); }
+});
+document.getElementById('followupInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); sendFollowup(); }
+});
+
+function loadExample(q) {
+  document.getElementById('mainInput').value = q;
+  document.getElementById('mainInput').focus();
+  runReport();
+}
+
+function newReport() {
+  history = [];
+  lastRaw = '';
+  currentSubject = '';
+  document.getElementById('mainInput').value = '';
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('reportWrap').style.display = 'none';
+  document.getElementById('printBtn').style.display = 'none';
+  document.getElementById('navItems').innerHTML = '<div class="nav-item" style="color:var(--text3);font-size:11px;padding:4px 8px;">Run a report to see sections</div>';
+  document.getElementById('mainInput').focus();
+}
+
+// ── Source pill animation ─────────────────────────────────────────────────────
+let sourceInterval;
+function animateSources() {
+  const pills = document.getElementById('loadingSources').querySelectorAll('.source-pill');
+  let i = 0;
+  pills.forEach(p => { p.className = 'source-pill'; });
+  sourceInterval = setInterval(() => {
+    if (i < pills.length) {
+      if (i > 0) pills[i-1].className = 'source-pill done';
+      pills[i].className = 'source-pill active';
+      pills[i].innerHTML = `<span class="source-pulse"></span>${SOURCES[i]}`;
+      i++;
+    }
+  }, 600);
+}
+function stopSources() {
+  clearInterval(sourceInterval);
+  document.getElementById('loadingSources').querySelectorAll('.source-pill').forEach(p => {
+    p.className = 'source-pill done';
+    p.innerHTML = p.textContent.trim();
+  });
+}
+
+// ── Report header ─────────────────────────────────────────────────────────────
+function renderHeader(subject) {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+  const timeStr = now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('reportHeader').innerHTML = `
+    <div class="report-stamp">
+      <div class="report-stamp-label">Due Diligence Report</div>
+      <div class="report-stamp-date">${dateStr} · ${timeStr}</div>
+    </div>
+    <div class="report-subject">${escapeHtml(subject)}</div>
+    <div class="report-meta">
+      <div class="report-meta-item">Source: <span>NYC DOB · ECB · HPD · FDNY · ACRIS · PLUTO · ZAP</span></div>
+      <div class="report-meta-item">Platform: <span>BuildNYC Intelligence</span></div>
+    </div>
+  `;
+}
+
+// ── Risk summary parser ───────────────────────────────────────────────────────
+function extractRiskCounts(text) {
+  const critical = (text.match(/🔴/g) || []).length;
+  const watch    = (text.match(/🟡/g) || []).length;
+  const clean    = (text.match(/🟢/g) || []).length;
+  return { critical, watch, clean };
+}
+
+function renderRiskSummary(text) {
+  const { critical, watch, clean } = extractRiskCounts(text);
+  if (critical + watch + clean === 0) return;
+
+  // Extract brief descriptions from the summary section
+  const summaryMatch = text.match(/(?:##?\s*DD Summary|##?\s*Summary)([\s\S]*?)(?=##|$)/i);
+  const summaryText = summaryMatch ? summaryMatch[1].slice(0, 300) : '';
+
+  document.getElementById('riskSummary').style.display = 'grid';
+  document.getElementById('riskSummary').innerHTML = `
+    <div class="risk-card critical">
+      <div class="risk-card-label">Critical</div>
+      <div class="risk-card-count">${critical}</div>
+      <div class="risk-card-desc">Issues requiring immediate attention before closing</div>
+    </div>
+    <div class="risk-card watch">
+      <div class="risk-card-label">Watch Items</div>
+      <div class="risk-card-count">${watch}</div>
+      <div class="risk-card-desc">Flags to monitor or negotiate in the PSA</div>
+    </div>
+    <div class="risk-card clean">
+      <div class="risk-card-label">Clean</div>
+      <div class="risk-card-count">${clean}</div>
+      <div class="risk-card-desc">Dimensions with no material exposure found</div>
+    </div>
+  `;
+}
+
+// ── Sidebar nav from headings ─────────────────────────────────────────────────
+function buildSidebarNav(text) {
+  const headingRe = /^#{1,2}\s+(.+)$/gm;
+  const sections = [];
+  let m;
+  while ((m = headingRe.exec(text)) !== null) {
+    const label = m[1].replace(/[🔴🟡🟢]/g, '').trim();
+    if (label.length > 2 && label.length < 60) sections.push(label);
+  }
+  if (!sections.length) return;
+
+  const colorMap = {
+    'critical': 'red', 'violation': 'red', 'enforcement': 'red', 'swo': 'red',
+    'watch': 'amber', 'flag': 'amber', 'risk': 'amber',
+    'clean': 'green', 'zoning': 'green',
+  };
+
+  const html = sections.slice(0, 10).map(s => {
+    const lc = s.toLowerCase();
+    const cls = Object.keys(colorMap).find(k => lc.includes(k)) ? colorMap[Object.keys(colorMap).find(k => lc.includes(k))] : '';
+    const anchor = s.replace(/\s+/g, '-').replace(/[^a-z0-9-]/gi, '').toLowerCase();
+    return `<div class="nav-item ${cls}" onclick="scrollToSection('${anchor}')">
+      <div class="nav-dot"></div>${escapeHtml(s)}
+    </div>`;
+  }).join('');
+  document.getElementById('navItems').innerHTML = html;
+}
+
+function scrollToSection(anchor) {
+  const el = document.getElementById('section-' + anchor);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Add anchor IDs to rendered headings ──────────────────────────────────────
+function addAnchors(container) {
+  container.querySelectorAll('h1, h2').forEach(h => {
+    const anchor = h.textContent.replace(/\s+/g, '-').replace(/[^a-z0-9-]/gi, '').toLowerCase();
+    h.id = 'section-' + anchor;
+  });
+}
+
+// ── Add recent report to sidebar ─────────────────────────────────────────────
+function addRecentReport(subject) {
+  const recentEl = document.getElementById('recentItems');
+  const existing = recentEl.querySelector('[data-subject]');
+  const item = document.createElement('div');
+  item.className = 'recent-item';
+  item.setAttribute('data-subject', subject);
+  const short = subject.length > 32 ? subject.slice(0, 32) + '…' : subject;
+  item.innerHTML = `<div class="ri-addr">${escapeHtml(short)}</div><div class="ri-meta">Just now</div>`;
+  item.onclick = () => { document.getElementById('mainInput').value = subject; runReport(); };
+  recentEl.insertBefore(item, recentEl.firstChild);
+}
+
+// ── Main report run ───────────────────────────────────────────────────────────
+async function runReport() {
+  if (busy) return;
+  const q = document.getElementById('mainInput').value.trim();
+  if (!q) return;
+
+  currentSubject = q;
+  history = [];
+  lastRaw = '';
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('reportWrap').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'block';
+  document.getElementById('printBtn').style.display = 'none';
+  document.getElementById('runBtn').disabled = true;
+  animateSources();
+
+  busy = true;
+
+  try {
+    const resp = await fetch(`${SB}/functions/v1/dd-chat`, {
+      method: 'POST',
+      headers: { 'apikey': AK, 'Authorization': `Bearer ${AK}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, history: [] }),
+    });
+
+    stopSources();
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('reportWrap').style.display = 'block';
+    renderHeader(q);
+    document.getElementById('reportContent').innerHTML = '';
+    document.getElementById('riskSummary').style.display = 'none';
+
+    if (!resp.ok) {
+      const err = await resp.text();
+      document.getElementById('reportContent').innerHTML = `<p style="color:var(--red)">Error ${resp.status}: ${escapeHtml(err)}</p>`;
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    let raw = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const s = line.slice(6).trim();
+        if (!s) continue;
+        try {
+          const ev = JSON.parse(s);
+          if (ev.type === 'delta') {
+            raw += ev.text;
+            document.getElementById('reportContent').innerHTML = marked.parse(raw);
+            addAnchors(document.getElementById('reportContent'));
+          }
+        } catch (_) {}
+      }
+    }
+
+    lastRaw = raw;
+    history.push({ role: 'user', content: q });
+    history.push({ role: 'assistant', content: raw });
+
+    renderRiskSummary(raw);
+    buildSidebarNav(raw);
+    addRecentReport(q);
+    document.getElementById('printBtn').style.display = 'block';
+    document.getElementById('main').scrollTop = 0;
+
+  } catch (e) {
+    stopSources();
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('reportWrap').style.display = 'block';
+    renderHeader(q);
+    document.getElementById('reportContent').innerHTML = `<p style="color:var(--red)">Connection error: ${escapeHtml(String(e))}</p>`;
+  } finally {
+    busy = false;
+    document.getElementById('runBtn').disabled = false;
+  }
+}
+
+// ── Follow-up ─────────────────────────────────────────────────────────────────
+async function sendFollowup() {
+  if (busy) return;
+  const q = document.getElementById('followupInput').value.trim();
+  if (!q || !lastRaw) return;
+
+  document.getElementById('followupInput').value = '';
+  document.getElementById('followupBtn').disabled = true;
+  busy = true;
+
+  // Append a divider + new section
+  const content = document.getElementById('reportContent');
+  const divider = document.createElement('div');
+  divider.className = 'report-divider';
+  content.appendChild(divider);
+
+  const followupHeader = document.createElement('h2');
+  followupHeader.textContent = `Follow-up: ${q}`;
+  content.appendChild(followupHeader);
+
+  const answerEl = document.createElement('div');
+  content.appendChild(answerEl);
+
+  try {
+    const resp = await fetch(`${SB}/functions/v1/dd-chat`, {
+      method: 'POST',
+      headers: { 'apikey': AK, 'Authorization': `Bearer ${AK}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, history }),
+    });
+
+    if (!resp.ok) {
+      answerEl.innerHTML = `<p style="color:var(--red)">Error ${resp.status}</p>`;
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    let raw = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const s = line.slice(6).trim();
+        if (!s) continue;
+        try {
+          const ev = JSON.parse(s);
+          if (ev.type === 'delta') {
+            raw += ev.text;
+            answerEl.innerHTML = marked.parse(raw);
+          }
+        } catch (_) {}
+      }
+    }
+
+    history.push({ role: 'user', content: q });
+    history.push({ role: 'assistant', content: raw });
+    if (history.length > 20) history = history.slice(-20);
+    lastRaw += '\n\n' + raw;
+    answerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } finally {
+    busy = false;
+    document.getElementById('followupBtn').disabled = false;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Focus search on load
+document.getElementById('mainInput').focus();
+</script>
+</body>
+</html>

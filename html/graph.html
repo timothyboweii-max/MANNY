@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Entity Intelligence Graph — BuildNYC</title>
+<meta name="description" content="BuildNYC maintains a live graph of 4.2 million NYC construction entities mapped across every municipal dataset the city produces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #060918;
+  --bg2:     #0c1225;
+  --bg3:     #111d35;
+  --border:  #1a2840;
+  --text:    #eef1f8;
+  --text2:   #7d90b0;
+  --text3:   #3d5070;
+  --navy:    #4080e0;
+  --blue:    #4080e0;
+  --live:    #22c55e;
+  --red:     #e05050;
+  --amber:   #d97706;
+  --mono:    'IBM Plex Mono', monospace;
+  --sans:    'IBM Plex Sans', system-ui, sans-serif;
+  --cond:    'IBM Plex Sans Condensed', system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px; height: 56px;
+  background:rgba(6,9,24,.95); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo { font-family: var(--cond); font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--navy); text-transform: uppercase; }
+.nav-logo span { color: var(--text); }
+.nav-links { display: flex; align-items: center; gap: 32px; }
+.nav-links a { font-size: 15px; font-weight: 400; color: var(--text2); transition: color .15s; }
+.nav-links a:hover { color: var(--text); }
+.nav-cta { font-size: 13px; font-weight: 600; background: var(--navy); color: #fff; border: none; padding: 8px 20px; cursor: pointer; transition: background .15s; border-radius: 2px; }
+.nav-cta:hover { background: var(--blue); }
+.nav-login { font-size: 13px; font-weight: 500; color: var(--text2); padding: 8px 16px; border: 1px solid var(--border); border-radius: 2px; transition: border-color .15s, color .15s; }
+.nav-login:hover { border-color: var(--text2); color: var(--text); }
+
+/* HERO */
+.hero {
+  padding: 80px 56px 72px;
+  border-bottom: 1px solid var(--border);
+  max-width: 900px;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .18em;
+  color: var(--blue); text-transform: uppercase; margin-bottom: 24px;
+  display: flex; align-items: center; gap: 10px;
+}
+.eyebrow::before { content: ''; display: block; width: 24px; height: 1px; background: var(--blue); }
+h1 {
+  font-family: var(--cond); font-size: clamp(44px, 6vw, 72px);
+  font-weight: 700; letter-spacing: .02em;
+  line-height: 1.02; color: var(--text); margin-bottom: 24px;
+}
+.hero-sub {
+  font-size: 17px; color: var(--text2);
+  line-height: 1.75; max-width: 640px; margin-bottom: 40px;
+}
+.manifesto {
+  font-family: var(--mono); font-size: 13px; letter-spacing: .12em;
+  color: var(--navy);
+  border-left: 3px solid var(--navy); padding-left: 16px;
+  margin-bottom: 40px;
+}
+.hero-actions { display: flex; gap: 12px; }
+.btn-primary {
+  font-size: 14px; font-weight: 600;
+  background: var(--navy); color: #fff; border: none;
+  padding: 12px 28px; cursor: pointer; transition: background .15s; border-radius: 2px; display: inline-block; text-align: center;
+}
+.btn-primary:hover { background: var(--blue); }
+.btn-secondary {
+  font-size: 14px; font-weight: 500;
+  background: transparent; color: var(--text2); border: 1px solid var(--border);
+  padding: 12px 28px; cursor: pointer; transition: color .15s, border-color .15s; border-radius: 2px;
+  display: inline-block; text-align: center;
+}
+.btn-secondary:hover { color: var(--text); border-color: var(--text2); }
+
+/* GRAPH VIZ */
+.graph-viz-wrap {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2); padding: 48px 56px;
+  overflow-x: auto;
+}
+.graph-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .15em;
+  color: var(--text3); text-transform: uppercase; margin-bottom: 24px;
+}
+.graph-canvas {
+  display: flex; align-items: center; gap: 0;
+  min-width: 800px;
+}
+.g-node {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  flex-shrink: 0;
+}
+.g-node-box {
+  border: 1px solid var(--border); background:var(--bg2);
+  padding: 8px 14px; min-width: 130px; text-align: center;
+  border-radius: 2px; box-shadow: 0 1px 4px rgba(15,76,129,.06);
+}
+.g-node-box.active { border-color: var(--navy); background: rgba(15,76,129,.04); }
+.g-node-box.risk { border-color: var(--red); background: rgba(220,38,38,.04); }
+.g-node-box.warn { border-color: var(--amber); background: rgba(217,119,6,.04); }
+.g-node-type { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--text3); text-transform: uppercase; margin-bottom: 3px; }
+.g-node-name { font-family: var(--mono); font-size: 11px; color: var(--text); }
+.g-node-meta { font-family: var(--mono); font-size: 10px; color: var(--text2); }
+.g-edge {
+  display: flex; align-items: center; flex-direction: column;
+  flex-shrink: 0; padding: 0 4px;
+}
+.g-edge-line { width: 32px; height: 1px; background: var(--border); }
+.g-edge-label { font-family: var(--mono); font-size: 8px; letter-spacing: .1em; color: var(--text3); text-transform: uppercase; white-space: nowrap; margin-top: 4px; }
+.g-arrow { font-size: 10px; color: var(--text3); margin-left: -6px; }
+.g-cluster { display: flex; flex-direction: column; gap: 8px; }
+
+/* TRAVERSAL CAPABILITIES */
+.capabilities {
+  display: grid; grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+}
+.cap-cell {
+  padding: 40px 40px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.cap-cell:nth-child(2n) { border-right: none; }
+.cap-cell:nth-child(3), .cap-cell:nth-child(4) { border-bottom: none; }
+.cap-code {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .18em;
+  color: var(--blue); text-transform: uppercase; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.cap-code::before { content: '▸'; font-size: 10px; }
+.cap-title {
+  font-family: var(--cond); font-size: 20px; font-weight: 700;
+  letter-spacing: .02em; margin-bottom: 14px; color: var(--text);
+}
+.cap-body { font-size: 15px; color: var(--text2); line-height: 1.75; }
+
+/* HOP DIAGRAM */
+.hop-diagram {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 10px; margin-top: 16px;
+  flex-wrap: wrap;
+}
+.hop { background: var(--bg3); border: 1px solid var(--border); padding: 4px 10px; color: var(--text2); white-space: nowrap; border-radius: 2px; }
+.hop.h0 { border-color: var(--navy); color: var(--navy); }
+.hop.h-end { border-color: var(--live); color: var(--live); }
+.hop.h-risk { border-color: var(--red); color: var(--red); }
+.hop-arrow { color: var(--text3); font-size: 9px; }
+
+/* SCENARIOS */
+.scenarios-header {
+  padding: 48px 56px 32px;
+  border-bottom: 1px solid var(--border);
+}
+.scenarios-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+.scenario-cell {
+  padding: 36px 32px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.scenario-cell:nth-child(3n) { border-right: none; }
+.scenario-cell:nth-child(4), .scenario-cell:nth-child(5), .scenario-cell:nth-child(6) { border-bottom: none; }
+.sc-num {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .16em;
+  color: var(--text3); text-transform: uppercase; margin-bottom: 20px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--border);
+}
+.sc-title {
+  font-family: var(--cond); font-size: 17px; font-weight: 700;
+  letter-spacing: .02em; margin-bottom: 14px;
+  color: var(--text);
+}
+.sc-setup { font-size: 14px; color: var(--text2); line-height: 1.75; margin-bottom: 16px; }
+.sc-resolution {
+  font-size: 14px; color: var(--text);
+  line-height: 1.75; padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.sc-outcome {
+  font-family: var(--mono); font-size: 11px; color: var(--live);
+  margin-top: 12px; letter-spacing: .04em;
+}
+.sc-outcome.risk { color: var(--red); }
+.sc-outcome.warn { color: var(--amber); }
+
+/* CTA */
+.cta-wrap {
+  padding: 80px 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 48px; flex-wrap: wrap; border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.cta-h2 {
+  font-family: var(--cond); font-size: clamp(28px, 3.5vw, 44px);
+  font-weight: 700; letter-spacing: .02em; margin-bottom: 12px; color: var(--text);
+}
+.cta-p { font-size: 16px; color: var(--text2); line-height: 1.7; max-width: 480px; }
+
+footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 40px; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--border);
+}
+.footer-logo { font-family: var(--cond); font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--navy); text-transform: uppercase; }
+.footer-logo span { color: var(--text2); }
+.footer-links { display: flex; gap: 28px; }
+.footer-links a { font-size: 13px; color: var(--text3); transition: color .15s; }
+.footer-links a:hover { color: var(--text2); }
+.footer-copy { font-size: 12px; color: var(--text3); }
+
+/* Modal */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(13,27,42,.55); z-index: 200; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background:var(--bg2); border: 1px solid var(--border); padding: 40px; width: 420px; max-width: 92vw; box-shadow: 0 20px 60px rgba(13,27,42,.18); }
+.modal-eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .15em; color: var(--blue); text-transform: uppercase; margin-bottom: 16px; }
+.modal h3 { font-family: var(--cond); font-size: 24px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.modal p { font-size: 15px; color: var(--text2); margin-bottom: 28px; line-height: 1.6; }
+.modal label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+.modal input { width: 100%; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--border); color: var(--text); font-size: 14px; margin-bottom: 14px; outline: none; font-family: var(--sans); transition: border-color .15s; border-radius: 2px; }
+.modal input:focus { border-color: var(--blue); background:var(--bg2); }
+.modal-btns { display: flex; gap: 10px; margin-top: 4px; }
+.btn-cancel { flex: 1; background: transparent; border: 1px solid var(--border); color: var(--text2); padding: 10px; font-size: 13px; cursor: pointer; font-family: var(--sans); border-radius: 2px; }
+.btn-submit { flex: 2; background: var(--navy); color: #fff; border: 1px solid var(--navy); padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--sans); border-radius: 2px; transition: background .15s; }
+.btn-submit:hover { background: var(--blue); border-color: var(--blue); }
+
+@media(max-width:768px){
+  nav{padding:0 20px;}
+  .hero{padding:56px 24px 48px;}
+  .graph-viz-wrap{padding:32px 24px;}
+  .capabilities{grid-template-columns:1fr;}
+  .cap-cell{border-right:none;border-bottom:1px solid var(--border);}
+  .cap-cell:last-child{border-bottom:none;}
+  .scenarios-grid{grid-template-columns:1fr;}
+  .scenario-cell{border-right:none;}
+  .cta-wrap{padding:56px 24px;flex-direction:column;}
+  .scenarios-header{padding:40px 24px 28px;}
+  footer{padding:20px 24px;}
+}
+.data-bar {
+  height: 36px; background: #f4f6f9; border-bottom: 1px solid #d8dde5;
+  display: flex; align-items: center; justify-content: center; gap: 32px;
+}
+.data-bar-item { font-size: 12px; color: #8a9aac; display: flex; align-items: center; gap: 6px; }
+.data-bar-item strong { color: #4a6078; font-weight: 500; }
+.data-bar-sep { color: #d8dde5; }
+</style>
+</head>
+<body>
+<div class="data-bar">
+  <span class="data-bar-item">Fewer than 15% of LL97-covered buildings are on track to meet 2030 carbon limits</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">20% of NYC contractors account for 80% of all active stop-work orders</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">Buildings that miss one ECB hearing accumulate 3× more violations within two years</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">NYC's 50 largest residential landlords operate through 1,200+ distinct LLC entities</span>
+  <span class="data-bar-sep">·</span>
+  <span class="data-bar-item">Unexpected subsurface conditions are a documented cost factor in 1 in 4 Lower Manhattan excavations</span>
+</div>
+
+<nav>
+  <a class="nav-logo" href="/">BUILD<span>NYC</span></a>
+  <div class="nav-links">
+    <a href="/#modules">Modules</a>
+    <a href="/graph">Entity Graph</a>
+    <a href="/pricing">Pricing</a>
+    <a href="mailto:tim@buildnyc.ai">Contact</a>
+    <a class="nav-login" href="/login">Login</a>
+    <button class="nav-cta" onclick="openModal()">Request Access</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="eyebrow">Entity Intelligence / NYC Construction Graph</div>
+  <h1>Every Entity.<br>Every Exposure.<br>Every Connection.</h1>
+  <p class="hero-sub">BuildNYC maintains a live graph of 4.2 million NYC construction entities — buildings, ownership structures, contractors, violations, and deeds — mapped across every municipal dataset the city produces. Relationships invisible to title search are standard query output here.</p>
+  <div class="manifesto">The graph knows.</div>
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="openModal()">Schedule a Briefing</button>
+    <a class="btn-secondary" href="/pricing">View Plans →</a>
+  </div>
+</div>
+
+<!-- GRAPH VISUALIZATION -->
+<div class="graph-viz-wrap">
+  <div class="graph-label">Traversal Example — [Acquisition Target] → Beneficial Ownership Resolution</div>
+  <div class="graph-canvas">
+
+    <div class="g-node">
+      <div class="g-node-box active">
+        <div class="g-node-type">Subject Property</div>
+        <div class="g-node-name">[ACQUISITION TARGET]</div>
+        <div class="g-node-meta">Manhattan CB5</div>
+      </div>
+    </div>
+
+    <div class="g-edge">
+      <div style="display:flex;align-items:center">
+        <div class="g-edge-line"></div>
+        <div class="g-arrow">▶</div>
+      </div>
+      <div class="g-edge-label">ACRIS deed</div>
+    </div>
+
+    <div class="g-node">
+      <div class="g-node-box">
+        <div class="g-node-type">Titleholder LLC</div>
+        <div class="g-node-name">[Target Entity] LLC</div>
+        <div class="g-node-meta">Formed 2018</div>
+      </div>
+    </div>
+
+    <div class="g-edge">
+      <div style="display:flex;align-items:center">
+        <div class="g-edge-line"></div>
+        <div class="g-arrow">▶</div>
+      </div>
+      <div class="g-edge-label">NYS DOS reg. agent</div>
+    </div>
+
+    <div class="g-cluster">
+      <div class="g-node">
+        <div class="g-node-box warn">
+          <div class="g-node-type">Co-registered entity</div>
+          <div class="g-node-name">W38 Holdings LLC</div>
+          <div class="g-node-meta">3 open ECB violations</div>
+        </div>
+      </div>
+      <div class="g-node">
+        <div class="g-node-box">
+          <div class="g-node-type">Co-registered entity</div>
+          <div class="g-node-name">Metro Dev Group LLC</div>
+          <div class="g-node-meta">No violations</div>
+        </div>
+      </div>
+      <div class="g-node">
+        <div class="g-node-box risk">
+          <div class="g-node-type">Related property</div>
+          <div class="g-node-name">[Related Property]</div>
+          <div class="g-node-meta">$3.8M mechanic's lien</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g-edge">
+      <div style="display:flex;align-items:center">
+        <div class="g-edge-line"></div>
+        <div class="g-arrow">▶</div>
+      </div>
+      <div class="g-edge-label">HPD registration</div>
+    </div>
+
+    <div class="g-node">
+      <div class="g-node-box risk">
+        <div class="g-node-type">Beneficial Owner</div>
+        <div class="g-node-name">M. Castellano</div>
+        <div class="g-node-meta">9 entities · 14 properties</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TRAVERSAL CAPABILITIES -->
+<div class="capabilities">
+
+  <div class="cap-cell">
+    <div class="cap-code">Traverse: Ownership Chain</div>
+    <div class="cap-title">Ownership Chain</div>
+    <div class="cap-body">Starting from a tax lot, BuildNYC resolves the controlling LLC through DOB permit registration and ACRIS deed records, then traverses registered agent filings to surface co-registered entities sharing legal infrastructure. Each node in the chain is cross-referenced against HPD registration records, ECB violation rolls, and open lien filings. A building held by a single-purpose vehicle rarely stays single-purpose under traversal — the graph typically surfaces 3–9 related entities, associated properties, and the debt and enforcement history those entities carry.</div>
+    <div class="hop-diagram">
+      <span class="hop h0">Tax Lot</span><span class="hop-arrow">→</span>
+      <span class="hop">Deed / ACRIS</span><span class="hop-arrow">→</span>
+      <span class="hop">LLC Titleholder</span><span class="hop-arrow">→</span>
+      <span class="hop">Reg. Agent / DOS</span><span class="hop-arrow">→</span>
+      <span class="hop">Co-registered Entities</span><span class="hop-arrow">→</span>
+      <span class="hop h-risk">Lien &amp; Enforcement Exposure</span>
+    </div>
+  </div>
+
+  <div class="cap-cell">
+    <div class="cap-code">Traverse: Contractor Exposure Network</div>
+    <div class="cap-title">Contractor Exposure Network</div>
+    <div class="cap-body">A contractor of record on a target acquisition is simultaneously a node in every other project in the BuildNYC graph where that entity appears. Traversal surfaces their full permit history across BIS and DOB NOW filings, maps associated ECB violations by project and violation class, and flags any stop-work orders active on concurrent jobs. Before a GC is under contract, the platform has already traced their exposure across the portfolio — not from references, from municipal record.</div>
+    <div class="hop-diagram">
+      <span class="hop h0">GC Name / License</span><span class="hop-arrow">→</span>
+      <span class="hop">BIS + DOB NOW Jobs</span><span class="hop-arrow">→</span>
+      <span class="hop">All Active Projects</span><span class="hop-arrow">→</span>
+      <span class="hop">ECB Violations per Job</span><span class="hop-arrow">→</span>
+      <span class="hop h-risk">SWO + Failure Rate</span>
+    </div>
+  </div>
+
+  <div class="cap-cell">
+    <div class="cap-code">Traverse: Beneficial Owner Resolution</div>
+    <div class="cap-title">Beneficial Owner Resolution</div>
+    <div class="cap-body">When acquisition targets are controlled by layered holding structures, standard due diligence terminates at the first legal entity. BuildNYC continues the traversal: shared registered agents, common principal addresses drawn from HPD registrations, co-signatories appearing across ACRIS instruments, and prior entity names carried in historical DOB filings. The resolution is algorithmic, not interpretive — the graph either closes the loop or it does not.</div>
+    <div class="hop-diagram">
+      <span class="hop h0">Entity Name</span><span class="hop-arrow">→</span>
+      <span class="hop">ACRIS Instruments</span><span class="hop-arrow">→</span>
+      <span class="hop">DOS Registration</span><span class="hop-arrow">→</span>
+      <span class="hop">HPD Principals</span><span class="hop-arrow">→</span>
+      <span class="hop">Prior Entity Names</span><span class="hop-arrow">→</span>
+      <span class="hop h-end">Beneficial Owner</span>
+    </div>
+  </div>
+
+  <div class="cap-cell">
+    <div class="cap-code">Traverse: Cross-Portfolio Risk Propagation</div>
+    <div class="cap-title">Cross-Portfolio Risk Propagation</div>
+    <div class="cap-body">A violation issued against a contractor on one project is a signal about every other project that contractor is currently executing. BuildNYC maps that signal forward across the ownership graph: which buildings in your portfolio or pipeline share that contractor, which of those buildings are in active permit status, and what the ECB enforcement history looks like on comparable jobs. Risk is not siloed to the asset where it was first observed — this traversal makes that explicit.</div>
+    <div class="hop-diagram">
+      <span class="hop h0">Violation Event</span><span class="hop-arrow">→</span>
+      <span class="hop">Respondent Entity</span><span class="hop-arrow">→</span>
+      <span class="hop">All Active Permits</span><span class="hop-arrow">→</span>
+      <span class="hop">Shared Ownership Nodes</span><span class="hop-arrow">→</span>
+      <span class="hop h-risk">Portfolio Exposure</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- INTELLIGENCE SCENARIOS -->
+<div>
+  <div class="scenarios-header">
+    <div class="eyebrow" style="margin-bottom:12px">Intelligence Scenarios</div>
+    <div style="font-family:var(--cond);font-size:clamp(24px,3vw,36px);font-weight:700;letter-spacing:.02em;color:var(--text)">What the graph surfaces</div>
+  </div>
+  <div class="scenarios-grid">
+
+    <div class="scenario-cell">
+      <div class="sc-num">Scenario 01 / Pre-Acquisition</div>
+      <div class="sc-title">The Clean Acquisition That Wasn't</div>
+      <div class="sc-setup">An acquisitions team completes standard title review on a mid-block development site. The controlling entity shows one active deed, no open judgments, no ECB violations. Title insurance is committed. The deal is moving toward LOI.</div>
+      <div class="sc-resolution">BuildNYC traversal identifies six co-registered LLCs through shared HPD registration principals, traces a prior ownership entity through a 2019 name change, and surfaces a $3.8M mechanic's lien on a related property with cross-default language extending to all entities under common control.</div>
+      <div class="sc-outcome risk">Deal repriced. $3.8M exposure surfaced pre-LOI.</div>
+    </div>
+
+    <div class="scenario-cell">
+      <div class="sc-num">Scenario 02 / GC Selection</div>
+      <div class="sc-title">The Reference That Wouldn't Have Mattered</div>
+      <div class="sc-setup">A development team is finalizing GC selection on a $140M ground-up project. The shortlisted contractor presents a reference list with no disclosed issues. Due diligence has been conducted through standard channels — calls, financials, insurance certificates.</div>
+      <div class="sc-resolution">BuildNYC traversal across BIS and DOB NOW identifies four concurrent active jobs for the same entity, three open ECB Class 1 violations on two of those sites, and a stop-work order issued eleven days prior — none disclosed. The references were accurate. The graph was more complete.</div>
+      <div class="sc-outcome warn">GC disqualified. $140M project protected.</div>
+    </div>
+
+    <div class="scenario-cell">
+      <div class="sc-num">Scenario 03 / Distressed Debt</div>
+      <div class="sc-title">The Portfolio Exposure From One Note</div>
+      <div class="sc-setup">An asset manager is evaluating a distressed note on a mixed-use building. The borrower entity appears clean in isolation — no open violations, no active litigation, a current HPD registration. The note reflects a single asset.</div>
+      <div class="sc-resolution">Graph traversal through ACRIS cross-ownership and HPD registration records connects the controlling principal to 14 additional properties: 9 with active HPD violations, 4 in active Housing Court proceedings, 2 with outstanding ECB penalties exceeding $600K. The note reflects one asset. The exposure is a portfolio.</div>
+      <div class="sc-outcome risk">14-property exposure identified. Note acquisition reconsidered.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-wrap">
+  <div>
+    <div class="cta-h2">The graph knows.<br>Schedule a briefing.</div>
+    <p class="cta-p">A BuildNYC analyst will walk you through a live traversal on a building in your pipeline — ownership resolution, contractor exposure, and cross-portfolio risk in a single session.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;flex-shrink:0">
+    <button class="btn-primary" style="width:220px;padding:13px 0" onclick="openModal()">Schedule a Briefing</button>
+    <a href="/pricing" class="btn-secondary" style="width:220px;padding:13px 0;display:block;text-align:center">View Plans →</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">BUILD<span>NYC</span></div>
+  <div class="footer-links">
+    <a href="/pricing">Pricing</a>
+    <a href="/graph">Entity Graph</a>
+    <a href="mailto:tim@buildnyc.ai">Contact</a>
+    <a href="/terms">Terms &amp; Data Use</a>
+  </div>
+  <div class="footer-copy">&copy; 2025 BuildNYC Intelligence. All rights reserved.</div>
+</footer>
+
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-eyebrow">Request Access</div>
+    <h3>Join Early Access</h3>
+    <p>BuildNYC is currently in invitation-only early access. Request a demo or data consultation for your firm.</p>
+    <form id="req-form" onsubmit="submitForm(event)">
+      <label>Name</label>
+      <input type="text" id="req-name" placeholder="Your name" required>
+      <label>Work Email</label>
+      <input type="email" id="req-email" placeholder="you@firm.com" required>
+      <label>Firm / Organization</label>
+      <input type="text" id="req-firm" placeholder="Firm name">
+      <div class="modal-btns">
+        <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-submit" id="submit-btn">Submit Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openModal() { document.getElementById('overlay').classList.add('open'); }
+function closeModal(e) { if (!e || e.target === document.getElementById('overlay')) document.getElementById('overlay').classList.remove('open'); }
+async function submitForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = 'Sending...'; btn.disabled = true;
+  const payload = { name: document.getElementById('req-name').value, email: document.getElementById('req-email').value, firm: document.getElementById('req-firm').value };
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const r = await fetch('/request-access', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload), signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    document.querySelector('.modal').innerHTML = '<div class="modal-eyebrow">Submitted</div><h3>Request Received</h3><p>We\'ll be in touch within one business day.</p>';
+  } catch(err) {
+    clearTimeout(tid);
+    btn.textContent = 'Submit Request'; btn.disabled = false;
+    const msg = err.name === 'AbortError' ? 'Request timed out. Please try again or email tim@buildnyc.ai directly.' : 'Something went wrong. Please email tim@buildnyc.ai directly.';
+    alert(msg);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <!-- Full background -->
+  <rect width="512" height="512" fill="#1A1612"/>
+  <!-- Mark scaled to fit within the 80% safe zone -->
+  <text x="256" y="256" text-anchor="middle" dominant-baseline="central" 
+        font-family="Charter, Georgia, serif" font-weight="500" font-size="220" fill="#F4F0E8">N</text>
+  <circle cx="345" cy="335" r="16" fill="#7A1A1A"/>
+</svg>

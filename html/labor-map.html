@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>32BJ / RAB Negotiation Intelligence Brief — March 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060918;
+    --bg2: #0c1225;
+    --bg3: #111d35;
+    --border: #1a2840;
+    --text: #eef1f8;
+    --text2: #7d90b0;
+    --text3: #3d5070;
+    --blue: #4080e0;
+    --live: #22c55e;
+    --amber: #d97706;
+    --red: #e05050;
+    --red-dim: rgba(224,80,80,0.12);
+    --amber-dim: rgba(217,119,6,0.12);
+    --green-dim: rgba(34,197,94,0.10);
+    --blue-dim: rgba(64,128,224,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; line-height: 1.55; }
+  body { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .doc-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .doc-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 6px;
+  }
+  .doc-title {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .doc-subtitle {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 5px;
+  }
+  .doc-meta { text-align: right; flex-shrink: 0; }
+  .doc-meta-row {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 3px;
+  }
+  .doc-meta-row span { color: var(--text); }
+
+  .section { margin-bottom: 44px; }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-number {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--blue);
+    letter-spacing: 0.08em;
+  }
+  .section-title {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .section-note {
+    font-size: 11px;
+    color: var(--text3);
+    font-style: italic;
+    margin-left: auto;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.blue { color: var(--blue); }
+  .stat-value.green { color: var(--live); }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .table-wrap { overflow-x: auto; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text2);
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th.right { text-align: right; }
+  tbody tr { border-bottom: 1px solid rgba(26,40,64,0.6); }
+  tbody tr:hover { background: var(--bg3); }
+  tbody td { padding: 7px 10px; color: var(--text); vertical-align: middle; }
+  tbody td.mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  tbody td.right { text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  tbody td.dim { color: var(--text2); font-size: 12px; }
+  tbody td.v-red { color: var(--red); font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-align: right; }
+  tbody td.v-amber { color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-align: right; }
+  .rank { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); width: 28px; }
+
+  .pressure-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 2px;
+    min-width: 42px;
+    text-align: center;
+  }
+  .p-high { background: var(--red-dim); color: var(--red); border: 1px solid rgba(224,80,80,0.25); }
+  .p-med  { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(217,119,6,0.25); }
+  .p-low  { background: var(--green-dim); color: var(--live); border: 1px solid rgba(34,197,94,0.2); }
+  .p-none { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); font-weight: 400; }
+
+  .signal {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+  .signal-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .s-active { background: var(--red-dim); color: var(--red); border: 1px solid rgba(224,80,80,0.2); }
+  .s-active .signal-dot { background: var(--red); }
+  .s-watch { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(217,119,6,0.2); }
+  .s-watch .signal-dot { background: var(--amber); }
+  .s-low { background: var(--green-dim); color: var(--live); border: 1px solid rgba(34,197,94,0.2); }
+  .s-low .signal-dot { background: var(--live); }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  .col-header {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .callout {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  .callout strong { color: var(--text); }
+  .callout.ca { border-left-color: var(--amber); }
+  .callout.cr { border-left-color: var(--red); }
+
+  .corpus-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(26,40,64,0.5);
+    background: var(--bg2);
+  }
+  .corpus-item:first-child { border-top: 1px solid var(--border); }
+  .corpus-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 2px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .tag-cba { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(64,128,224,0.2); }
+  .tag-pla { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(217,119,6,0.2); }
+  .corpus-title { font-size: 12.5px; color: var(--text); flex: 1; }
+  .corpus-dates { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+
+  .gap-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(26,40,64,0.4);
+  }
+  .gap-item:last-child { border-bottom: none; }
+  .gap-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    width: 20px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+  .gap-text { font-size: 12.5px; color: var(--text2); line-height: 1.65; }
+  .gap-text strong { color: var(--text); }
+
+  .data-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(26,40,64,0.4);
+  }
+
+  .subsection-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin: 24px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .doc-footer {
+    margin-top: 60px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .footer-text { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); }
+</style>
+</head>
+<body>
+
+<!-- DOCUMENT HEADER -->
+<div class="doc-header">
+  <div>
+    <div class="doc-label">Confidential &mdash; Attorney Work Product</div>
+    <div class="doc-title">32BJ SEIU / RAB Negotiation Intelligence</div>
+    <div class="doc-subtitle">Paul Salvatore &nbsp;&middot;&nbsp; Proskauer Rose &nbsp;&middot;&nbsp; RAB Collective Bargaining 2026</div>
+  </div>
+  <div class="doc-meta">
+    <div class="doc-meta-row">Prepared <span>March 25, 2026</span></div>
+    <div class="doc-meta-row">Universe <span>D1/D3/D4/D6/D7/D9 &middot; 150+ units &middot; private</span></div>
+    <div class="doc-meta-row">Source <span>buildnyc.ai database</span></div>
+    <div class="doc-meta-row">Live data <span style="color:var(--live);">&#9679; current</span></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SECTION 1 — TABLE STAKES
+     ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">01</span>
+    <span class="section-title">The Table Stakes</span>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-block">
+      <div class="stat-label">RAB Buildings</div>
+      <div class="stat-value blue">1,730</div>
+      <div class="stat-sub">D1/D3/D4/D6/D7/D9, 150+ units, private owners</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Total Residential Units</div>
+      <div class="stat-value">650,808</div>
+      <div class="stat-sub">Direct proxy for BSW headcount covered</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Distinct Owner Entities</div>
+      <div class="stat-value blue">1,320</div>
+      <div class="stat-sub">Top 30 control ~35% of units</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">2026–2030 Compliance Spend</div>
+      <div class="stat-value amber">$1.56B</div>
+      <div class="stat-sub">LL97 + FISP + LL88/87 across RAB universe</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">HPD Class C Open Violations</div>
+      <div class="stat-value red">128,501</div>
+      <div class="stat-sub">Hazardous — citywide in eligible buildings</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Stop-Work Orders on File</div>
+      <div class="stat-value amber">233</div>
+      <div class="stat-sub">229 full building SWOs &middot; 3 currently active</div>
+    </div>
+  </div>
+
+  <div class="callout ca">
+    <strong>How to use this at the table:</strong> RAB members are walking in carrying $1.56B in mandated capital spend over the next four years — LL97 penalty exposure is the dominant driver for roughly 40% of the portfolio. They will open with cost pressure as their primary argument against wage increases. The counter is direct: building service workers — porters, handypeople, supers — are not the cost driver. LL97, FISP, and elevator modernization are. The $1.56B compliance spend is on their books regardless of what happens in this negotiation. It is a sunk obligation, not a variable that responds to wage outcomes.
+  </div>
+</div>
+
+<!-- ============================================================
+     SECTION 2 — OWNER LEVERAGE MAP
+     ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">02</span>
+    <span class="section-title">Owner Portfolio Rankings — Leverage Map</span>
+    <span class="section-note">Unit count = 32BJ coverage weight &nbsp;&middot;&nbsp; Pressure score = composite regulatory exposure (0–100)</span>
+  </div>
+
+  <div class="callout">
+    <strong>How to read this:</strong> Unit count maps directly to building service workers covered — it is 32BJ's measure of market power in this negotiation. Compliance pressure score is the composite LL97/FISP/ECB/HPD-C exposure index from prior analysis. Owners with high pressure scores and large unit counts are the highest-priority targets: most workers at stake, least capacity to walk away without additional regulatory consequences becoming public. Owners scoring high on pressure but resisting concessions are contradicting themselves in real time.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Owner Entity</th>
+          <th class="right">Bldgs</th>
+          <th class="right">Res. Units</th>
+          <th class="right">Avg Flrs</th>
+          <th>Boroughs</th>
+          <th class="right">Pressure</th>
+          <th>Signal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="rank">01</td>
+          <td>Riverbay Corporation <span style="color:var(--text3);font-size:11px;">(Co-op City)</span></td>
+          <td class="right mono">1</td>
+          <td class="right mono">10,914</td>
+          <td class="right mono">33</td>
+          <td class="dim">BX</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">02</td>
+          <td>BSC Housing Company, Inc.</td>
+          <td class="right mono">5</td>
+          <td class="right mono">9,637</td>
+          <td class="right mono">19</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">03</td>
+          <td><em style="color:var(--text3);">Unavailable Owner — 19 buildings</em></td>
+          <td class="right mono">19</td>
+          <td class="right mono">9,420</td>
+          <td class="right mono">15</td>
+          <td class="dim">BK, BX, MN, QN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-active"><span class="signal-dot"></span>ID NEEDED</span></td>
+        </tr>
+        <tr>
+          <td class="rank">04</td>
+          <td>BPP ST Owner LLC <span style="color:var(--text3);font-size:11px;">(Stuyvesant Town)</span></td>
+          <td class="right mono">1</td>
+          <td class="right mono">8,764</td>
+          <td class="right mono">13</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">05</td>
+          <td>Riverwalk 8 Affordable, L.P.</td>
+          <td class="right mono">1</td>
+          <td class="right mono">8,018</td>
+          <td class="right mono">18</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-low"><span class="signal-dot"></span>LOW</span></td>
+        </tr>
+        <tr>
+          <td class="rank">06</td>
+          <td>Rochdale Village Inc</td>
+          <td class="right mono">1</td>
+          <td class="right mono">5,860</td>
+          <td class="right mono">14</td>
+          <td class="dim">QN</td>
+          <td class="right"><span class="pressure-badge p-high">51.3</span></td>
+          <td><span class="signal s-active"><span class="signal-dot"></span>HIGH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">07</td>
+          <td>Amalgamated Warbasse Houses Inc</td>
+          <td class="right mono">2</td>
+          <td class="right mono">2,585</td>
+          <td class="right mono">24</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-med">42.7</span></td>
+          <td><span class="signal s-active"><span class="signal-dot"></span>HIGH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">08</td>
+          <td>BPP PCV Owner LLC <span style="color:var(--text3);font-size:11px;">(Peter Cooper Village)</span></td>
+          <td class="right mono">1</td>
+          <td class="right mono">2,491</td>
+          <td class="right mono">15</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">09</td>
+          <td>Flatbush Gardens Housing Dev. Fund</td>
+          <td class="right mono">5</td>
+          <td class="right mono">2,184</td>
+          <td class="right mono">6</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">10</td>
+          <td>Lindsay Park Housing Corp</td>
+          <td class="right mono">3</td>
+          <td class="right mono">1,933</td>
+          <td class="right mono">22</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">11</td>
+          <td>Stanley Avenue Preservation LLC</td>
+          <td class="right mono">4</td>
+          <td class="right mono">1,915</td>
+          <td class="right mono">12</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">12</td>
+          <td>HP Savoy Park II HDFC</td>
+          <td class="right mono">5</td>
+          <td class="right mono">1,872</td>
+          <td class="right mono">16</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">13</td>
+          <td>LIC Development Owner, L.P.</td>
+          <td class="right mono">3</td>
+          <td class="right mono">1,871</td>
+          <td class="right mono">47</td>
+          <td class="dim">QN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-low"><span class="signal-dot"></span>LOW</span></td>
+        </tr>
+        <tr>
+          <td class="rank">14</td>
+          <td>North Shore Towers Apartments Inc</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,844</td>
+          <td class="right mono">34</td>
+          <td class="dim">QN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">15</td>
+          <td>President Union LLC</td>
+          <td class="right mono">2</td>
+          <td class="right mono">1,820</td>
+          <td class="right mono">16</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">16</td>
+          <td>Esplanade Gardens Inc.</td>
+          <td class="right mono">2</td>
+          <td class="right mono">1,809</td>
+          <td class="right mono">27</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-high">52.4</span></td>
+          <td><span class="signal s-active"><span class="signal-dot"></span>HIGH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">17</td>
+          <td>Dayton Towers Inc</td>
+          <td class="right mono">3</td>
+          <td class="right mono">1,759</td>
+          <td class="right mono">13</td>
+          <td class="dim">QN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">18</td>
+          <td>Mutual Redevelopment Houses Inc</td>
+          <td class="right mono">4</td>
+          <td class="right mono">1,696</td>
+          <td class="right mono">18</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">19</td>
+          <td>Manhattan Plaza Inc</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,689</td>
+          <td class="right mono">46</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">20</td>
+          <td>Rockaway One Company</td>
+          <td class="right mono">5</td>
+          <td class="right mono">1,657</td>
+          <td class="right mono">6</td>
+          <td class="dim">QN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">21</td>
+          <td>River Park Bronx Apartments, Inc.</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,654</td>
+          <td class="right mono">44</td>
+          <td class="dim">BX</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">22</td>
+          <td>Southbridge Towers Inc</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,641</td>
+          <td class="right mono">6</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">23</td>
+          <td>1199 Housing Corp</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,594</td>
+          <td class="right mono">31</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">24</td>
+          <td>KVI Mezz Corp.</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,590</td>
+          <td class="right mono">13</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">25</td>
+          <td>Luna Park Housing Co</td>
+          <td class="right mono">1</td>
+          <td class="right mono">1,578</td>
+          <td class="right mono">20</td>
+          <td class="dim">BK</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+        <tr>
+          <td class="rank">26</td>
+          <td>Waterside PropCo LLC</td>
+          <td class="right mono">2</td>
+          <td class="right mono">1,471</td>
+          <td class="right mono">37</td>
+          <td class="dim">MN</td>
+          <td class="right"><span class="pressure-badge p-none">—</span></td>
+          <td><span class="signal s-watch"><span class="signal-dot"></span>WATCH</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout ca" style="margin-top:0;">
+    <strong>Unavailable Owner — rank 3, 9,420 units, 19 buildings (BK/BX/MN/QN):</strong> These BBLs returned no owner of record in PLUTO. Nearly 9,500 units with unidentified ownership — the third largest concentration in the universe. Before negotiations, these BBLs must be run against ACRIS deed records and HPD building registration. If these are shell LLCs sharing a beneficial owner, the RAB committee should have that name. There may also be same-principal clustering across multiple PLUTO name variants elsewhere in this list (e.g., Kings Village Corp vs. Kings Village Corp.).
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="col-header">By Compliance Pressure Score (computed)</div>
+      <table>
+        <thead>
+          <tr><th>Owner</th><th class="right">Score</th><th class="right">Units</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Esplanade Gardens Inc.</td>
+            <td class="right"><span class="pressure-badge p-high">52.4</span></td>
+            <td class="right mono">1,809</td>
+          </tr>
+          <tr>
+            <td>Rochdale Village Inc</td>
+            <td class="right"><span class="pressure-badge p-high">51.3</span></td>
+            <td class="right mono">5,860</td>
+          </tr>
+          <tr>
+            <td>Franklin Plaza</td>
+            <td class="right"><span class="pressure-badge p-high">44.9</span></td>
+            <td class="right mono">—</td>
+          </tr>
+          <tr>
+            <td>Amalgamated Warbasse Houses Inc</td>
+            <td class="right"><span class="pressure-badge p-med">42.7</span></td>
+            <td class="right mono">2,585</td>
+          </tr>
+          <tr>
+            <td>Trump Village</td>
+            <td class="right"><span class="pressure-badge p-med">39.7</span></td>
+            <td class="right mono">—</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="data-note">Score = LL97 penalty exposure (4&times;2025 + 1&times;2030) + FISP + ECB + HPD-C + SWO. Scale 0–100. Scores computed for subset of RAB universe where all inputs are available.</div>
+    </div>
+    <div>
+      <div class="col-header">Top 5 by Unit Count — 32BJ Coverage Weight</div>
+      <table>
+        <thead>
+          <tr><th>Owner</th><th class="right">Units</th><th class="right">Bldgs</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Riverbay Corp (Co-op City)</td><td class="right mono">10,914</td><td class="right mono">1</td></tr>
+          <tr><td>BSC Housing Company, Inc.</td><td class="right mono">9,637</td><td class="right mono">5</td></tr>
+          <tr><td>[Unidentified — 19 buildings]</td><td class="right mono">9,420</td><td class="right mono">19</td></tr>
+          <tr><td>BPP ST Owner LLC (StuyTown)</td><td class="right mono">8,764</td><td class="right mono">1</td></tr>
+          <tr><td>Riverwalk 8 Affordable, L.P.</td><td class="right mono">8,018</td><td class="right mono">1</td></tr>
+        </tbody>
+      </table>
+      <div class="data-note">Riverbay + StuyTown + BSC alone = ~29,315 units. Three entities, three negotiating relationships, ~4.5% of NYC's entire regulated rental housing stock.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SECTION 3 — LEVERAGE SIGNALS
+     ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">03</span>
+    <span class="section-title">Leverage Signals by Owner</span>
+    <span class="section-note">ECB fines: live DB &nbsp;&middot;&nbsp; HPD Class C: partial match (index gap — see note) &nbsp;&middot;&nbsp; SWO: 233 records total</span>
+  </div>
+
+  <div class="callout cr">
+    <strong>How to deploy these signals:</strong> ECB outstanding balances are unpaid DOB enforcement fines that have been adjudicated. The owner knows they owe this money. High balances, especially per-building, demonstrate a pattern of disregarding regulatory obligations — use that pattern to counter any argument about good-faith compliance intentions. HPD Class C violations are hazardous housing code failures directly affecting tenants: lead paint, mold, heat failures, structural defects. Each is a public record. A 9.7 violations/building ratio means that owner is running buildings into the ground. Neither set of data requires a request or a subpoena — it is already public.
+  </div>
+
+  <!-- ECB TABLE -->
+  <div class="subsection-label">ECB Outstanding Fines — RAB Universe (private owners, 150+ units)</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Owner Entity</th>
+          <th class="right">Bldgs</th>
+          <th class="right">ECB Violations</th>
+          <th class="right">Balance Due</th>
+          <th class="right">Per Building</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="rank">01</td>
+          <td>Fordham Fulton Realty, Corp.</td>
+          <td class="right mono">2</td>
+          <td class="right mono">106</td>
+          <td class="v-red">$708,780</td>
+          <td class="v-red">$354,390</td>
+        </tr>
+        <tr>
+          <td class="rank">02</td>
+          <td>Esplanade Gardens Inc. <span style="color:var(--red);font-size:10px;font-family:'IBM Plex Mono',monospace;">&nbsp;&#9650;&nbsp;PRESSURE 52.4</span></td>
+          <td class="right mono">2</td>
+          <td class="right mono">63</td>
+          <td class="v-red">$233,538</td>
+          <td class="v-amber">$116,769</td>
+        </tr>
+        <tr>
+          <td class="rank">03</td>
+          <td>President Union LLC</td>
+          <td class="right mono">2</td>
+          <td class="right mono">12</td>
+          <td class="v-amber">$97,500</td>
+          <td class="v-amber">$48,750</td>
+        </tr>
+        <tr>
+          <td class="rank">04</td>
+          <td>Dayton Towers Inc</td>
+          <td class="right mono">3</td>
+          <td class="right mono">32</td>
+          <td class="v-amber">$96,675</td>
+          <td class="right mono">$32,225</td>
+        </tr>
+        <tr>
+          <td class="rank">05</td>
+          <td>Ocean Bay RAD LLC</td>
+          <td class="right mono">2</td>
+          <td class="right mono">7</td>
+          <td class="v-amber">$92,500</td>
+          <td class="v-amber">$46,250</td>
+        </tr>
+        <tr>
+          <td class="rank">06</td>
+          <td>Amalgamated Housing Corp</td>
+          <td class="right mono">4</td>
+          <td class="right mono">21</td>
+          <td class="right mono">$85,962</td>
+          <td class="right mono">$21,491</td>
+        </tr>
+        <tr>
+          <td class="rank">07</td>
+          <td>Village View Housing Corp</td>
+          <td class="right mono">3</td>
+          <td class="right mono">19</td>
+          <td class="right mono">$78,651</td>
+          <td class="right mono">$26,217</td>
+        </tr>
+        <tr>
+          <td class="rank">08</td>
+          <td>Kings Village Corp / Kings Village Corp. <span style="color:var(--text3);font-size:10px;">(2 name variants)</span></td>
+          <td class="right mono">4</td>
+          <td class="right mono">26</td>
+          <td class="right mono">$71,205</td>
+          <td class="right mono">$17,801</td>
+        </tr>
+        <tr>
+          <td class="rank">09</td>
+          <td>HP Savoy Park II HDFC</td>
+          <td class="right mono">5</td>
+          <td class="right mono">51</td>
+          <td class="right mono">$42,654</td>
+          <td class="right mono">$8,531</td>
+        </tr>
+        <tr>
+          <td class="rank">10</td>
+          <td>CF PWV LLC</td>
+          <td class="right mono">3</td>
+          <td class="right mono">11</td>
+          <td class="right mono">$40,745</td>
+          <td class="right mono">$13,582</td>
+        </tr>
+        <tr>
+          <td class="rank">11</td>
+          <td>Amalgamated Warbasse House Inc <span style="color:var(--amber);font-size:10px;font-family:'IBM Plex Mono',monospace;">&nbsp;&#9650;&nbsp;PRESSURE 42.7</span></td>
+          <td class="right mono">2</td>
+          <td class="right mono">11</td>
+          <td class="right mono">$39,577</td>
+          <td class="right mono">$19,789</td>
+        </tr>
+        <tr>
+          <td class="rank">12</td>
+          <td>La Mesa Verde Apartments, LLC</td>
+          <td class="right mono">2</td>
+          <td class="right mono">19</td>
+          <td class="right mono">$32,812</td>
+          <td class="right mono">$16,406</td>
+        </tr>
+        <tr>
+          <td class="rank">13</td>
+          <td>Bronx Phase I Housing Company, Inc.</td>
+          <td class="right mono">2</td>
+          <td class="right mono">14</td>
+          <td class="right mono">$30,315</td>
+          <td class="right mono">$15,158</td>
+        </tr>
+        <tr>
+          <td class="rank">14</td>
+          <td>Tower Owners Inc</td>
+          <td class="right mono">2</td>
+          <td class="right mono">14</td>
+          <td class="right mono">$27,300</td>
+          <td class="right mono">$13,650</td>
+        </tr>
+        <tr>
+          <td class="rank">15</td>
+          <td>Senior Living Options Inc</td>
+          <td class="right mono">2</td>
+          <td class="right mono">22</td>
+          <td class="right mono">$26,459</td>
+          <td class="right mono">$13,230</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="data-note">Source: ecb_violations joined to pluto via BBL. All violations with balance_due &gt; 0. Fordham Fulton at $708K and 106 violations across 2 buildings is the single sharpest ECB signal in the dataset — 53 violations per building average.</div>
+
+  <!-- HPD CLASS C -->
+  <div class="subsection-label">HPD Class C Open Violations — Hazardous Housing Failures</div>
+
+  <div class="callout">
+    <strong>Data status:</strong> The HPD cross-join against the full RAB universe is hitting a query timeout — the hpd_violations table (128,501 open Class C records citywide) lacks an index on BBL that would make the join performant. Confirmed match results are below. These are floors, not ceilings. The full set should be pulled with a direct index-aware query before session.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Owner Entity</th>
+          <th class="right">Buildings</th>
+          <th class="right">Open Class C</th>
+          <th class="right">Per Building</th>
+          <th>Assessment</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Kings Village Corp</td>
+          <td class="right mono">3</td>
+          <td class="v-red">29</td>
+          <td class="v-red">9.7</td>
+          <td class="dim">Severe — hazardous violations nearly 10/building</td>
+        </tr>
+        <tr>
+          <td>Lindsay Park Housing Corp</td>
+          <td class="right mono">3</td>
+          <td class="v-amber">6</td>
+          <td class="v-amber">2.0</td>
+          <td class="dim">Elevated — moderate maintenance failure pattern</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="data-note">Confirmed joins only. Esplanade, Rochdale, StuyTown, and other major owners not appearing here due to query performance — not absence of violations. Kings Village 9.7/building is the rate, not a count artifact from one bad building. Fix HPD index and re-run before session.</div>
+
+  <!-- SWO -->
+  <div class="subsection-label">Stop-Work Orders — Construction Site Enforcement</div>
+
+  <div class="callout ca">
+    <strong>SWO context:</strong> 233 SWO records in the database; 229 are full building SWOs — the most severe DOB enforcement action, halting all construction activity. Only 3 are currently active. The pathway to attribute SWOs to specific RAB owners by name requires linking through DOB job filings (dobnow_filings), which is currently unpopulated. The 3 active SWOs should be cross-checked manually against the top-30 owner list before session — an active SWO during active renovation signals real contractor relationship or compliance problems that are on the public record right now.
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-block">
+      <div class="stat-label">Total SWOs in DB</div>
+      <div class="stat-value amber">233</div>
+      <div class="stat-sub">All building types in BIS universe</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Full Building SWOs</div>
+      <div class="stat-value red">229</div>
+      <div class="stat-sub">98% are full-stop orders, not partial</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Currently Active</div>
+      <div class="stat-value red">3</div>
+      <div class="stat-sub">Cross-check these against RAB owner list</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SECTION 4 — LABOR POSTURE
+     ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">04</span>
+    <span class="section-title">Labor Posture — Union-Aligned vs. Adversarial Owners</span>
+  </div>
+
+  <div class="callout">
+    <strong>Database status:</strong> The labor_pressure_index table carries per-building labor posture scores, union contractor counts, and SWO counts but the join to owner names via BBL is not returning matches in the current query structure (possible BBL format mismatch in that table). The analytical framework below is what the data will support once resolved, combined with structural observations from the portfolio data already in hand.
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="col-header">Union-Aligned — Indicators</div>
+      <div class="callout" style="margin-bottom:0; border-left-color: var(--live);">
+        <strong>Positive posture signals:</strong>
+        <ul style="margin-top:8px; padding-left:16px; color: var(--text2); font-size:12.5px; line-height:1.9;">
+          <li>Clean SWO history on renovation permits</li>
+          <li>Consistent use of union contractors in DOB filing records</li>
+          <li>Co-op/condo governance structure — Riverbay, Rochdale, Amalgamated, Lindsay Park, Southbridge, Manhattan Plaza, North Shore Towers, Dayton. Democratic boards have shareholder constituents who are also tenants. Labor disputes become shareholder issues.</li>
+          <li>Mitchell-Lama limited-profit structure — regulatory incentive for labor stability</li>
+          <li>Long operating history without labor complaints on record</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="col-header">Adversarial Posture — Warning Signals</div>
+      <div class="callout cr" style="margin-bottom:0;">
+        <strong>Hard-line indicators to watch:</strong>
+        <ul style="margin-top:8px; padding-left:16px; color: var(--text2); font-size:12.5px; line-height:1.9;">
+          <li>High ECB balance + non-payment pattern — disregard for regulatory obligations generally</li>
+          <li>High HPD Class C per-building ratio — owner cutting maintenance spend</li>
+          <li>Shell LLC or layered beneficial ownership — insulates principal from reputational pressure, allows more aggressive posture</li>
+          <li>Recent acquisition at distressed price — PE/debt-heavy structures prioritize cashflow over labor relations</li>
+          <li>Active SWOs on live renovation work</li>
+          <li>Prior labor complaints or NLRB filings on record</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout ca" style="margin-top:16px;">
+    <strong>Key structural constraint on RAB's negotiating position:</strong> A large share of this universe is Mitchell-Lama, limited-profit, or co-op housing — Riverbay, Rochdale, Lindsay Park, Amalgamated, Southbridge, Manhattan Plaza, North Shore Towers, Dayton, Mutual Redevelopment, Flatbush Gardens. These entities cannot threaten to exit the union by redeveloping, converting to market rate, or selling to non-union operators. Their residents are their principals. This is structurally different from a for-profit private landlord. The Mitchell-Lama/co-op bloc represents a significant share of the total unit count in this universe. Their structural inability to walk away from labor peace constrains RAB's ability to hold a hard line across the table.
+  </div>
+</div>
+
+<!-- ============================================================
+     SECTION 5 — KNOWLEDGE CORPUS
+     ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">05</span>
+    <span class="section-title">32BJ Knowledge Corpus — Queryable Documents</span>
+    <span class="section-note">5 CBA documents &nbsp;&middot;&nbsp; 12 PLAs &nbsp;&middot;&nbsp; query via buildnyc.ai natural language search</span>
+  </div>
+
+  <div class="callout">
+    The following documents are indexed and searchable. Use natural language queries to retrieve specific provisions. Example queries: <em>"residential porter wage scale 2025"</em> &mdash; <em>"benefit fund contribution rate per hour worked"</em> &mdash; <em>"subcontracting restrictions CBA residential"</em> &mdash; <em>"485-x labor requirements affordable housing"</em> &mdash; <em>"reopener clause wage renegotiation trigger"</em>. CBA effective/expiration dates are not indexed in the current metadata — this must be corrected before wage rate queries will return temporally accurate results.
+  </div>
+
+  <div style="margin-bottom:20px;">
+    <div class="col-header" style="margin-bottom:8px;">32BJ CBA Documents</div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-cba">CBA</span>
+      <span class="corpus-title">32BJ SEIU — Residential Building Services (Master Building Service Agreement)</span>
+      <span class="corpus-dates">Date not indexed</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-cba">CBA</span>
+      <span class="corpus-title">32BJ SEIU — Contract Overview and Building Service Agreements</span>
+      <span class="corpus-dates">Date not indexed</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-cba">CBA</span>
+      <span class="corpus-title">32BJ SEIU — Commercial Building Services (Cleaning Industry Master Agreement)</span>
+      <span class="corpus-dates">Date not indexed</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-cba">CBA</span>
+      <span class="corpus-title">32BJ SEIU — Affordable Housing and 421-a / 485-x Labor Requirements</span>
+      <span class="corpus-dates">Date not indexed</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-cba">CBA</span>
+      <span class="corpus-title">32BJ SEIU — Industry Coverage: Residential, Commercial, Airport, School</span>
+      <span class="corpus-dates">Date not indexed</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="col-header" style="margin-bottom:8px;">Project Labor Agreements (NYC Public Work)</div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2025 NYC Agency Citywide New Construction &amp; Renovation PLA</span>
+      <span class="corpus-dates">Sep 2025 – Dec 2028</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2025 Vertical Design-Build PLA</span>
+      <span class="corpus-dates">Jan 2025 – Dec 2028</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2024 Citywide Infrastructure Design-Build PLA</span>
+      <span class="corpus-dates">Nov 2024 – Dec 2027</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">NYCHA 2024 Project Labor Agreement (Full Document)</span>
+      <span class="corpus-dates">Jan 2024 – Dec 2027</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">NYCHA 2024 PLA Overview Briefing</span>
+      <span class="corpus-dates">Jan 2024 – Dec 2027</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">NYCHA Project Labor Agreement FAQ</span>
+      <span class="corpus-dates">Jan 2024 – Dec 2027</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2021 DDC Multi-Project Infrastructure Design-Build PLA</span>
+      <span class="corpus-dates">Dec 2021 – Dec 2024</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2021 Design-Build Buildings PLA</span>
+      <span class="corpus-dates">Nov 2021 – Dec 2024</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2021 DEP Renovation PLA</span>
+      <span class="corpus-dates">Mar 2021 – Dec 2024</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">DASNY Central NY Psychiatric Center PLA</span>
+      <span class="corpus-dates">Jan 2021 – Dec 2025</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2020 Citywide Renovation PLA</span>
+      <span class="corpus-dates">Aug 2020 – Dec 2024</span>
+    </div>
+    <div class="corpus-item">
+      <span class="corpus-tag tag-pla">PLA</span>
+      <span class="corpus-title">2020 New Construction PLA</span>
+      <span class="corpus-dates">Aug 2020 – Dec 2024</span>
+    </div>
+  </div>
+
+  <div class="data-note" style="margin-top:12px;">
+    Priority fix before session: Index effective/expiration dates for all five CBA documents. The current Master Building Service Agreement expiration date is the most time-sensitive piece of metadata in this corpus — without it, any query about current wage provisions or reopener triggers returns incomplete context. The 485-x document is also significant for any RAB members with active development pipelines — it governs union coverage obligations for new affordable housing construction.
+  </div>
+</div>
+
+<!-- ============================================================
+     SECTION 6 — DATA GAPS
+     ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">06</span>
+    <span class="section-title">Key Data Gaps</span>
+    <span class="section-note">What would sharpen this brief before you sit down</span>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">01</div>
+    <div class="gap-text">
+      <strong>DHCR Rent Stabilization Roll (not in DB).</strong> How many rent-stabilized units per building — this is the core revenue constraint on most RAB members. Owners who are RS-heavy face hard limits on rent increases, which is their strongest legitimate argument against above-inflation wage growth. Owners who have deregulated a significant share have more room. Without this, you cannot compute the real income-to-labor-cost ratio. DHCR annual registration data is public.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">02</div>
+    <div class="gap-text">
+      <strong>421-a / J-51 / 485-x Abatement Status and Cliff Dates (not in DB).</strong> Tax abatement expiration is a binary event — a building exiting 421-a loses $500K–$2M+/year in property tax relief right as LL97 compliance costs are ramping. Owners approaching abatement cliffs are under real pressure and may argue it at the table. Owners who already exited and repriced rents to market have more capacity. Pull abatement status from NYC DOF for all 1,730 BBLs before session.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">03</div>
+    <div class="gap-text">
+      <strong>NYC DEP Water / Sewer Arrears (not in DB).</strong> Unpaid water bills compound and attach as a lien — unlike ECB fines, which can be appealed and delayed, water arrears are harder to dispute. Owners 90+ days in arrears are demonstrably cash-constrained. DEP maintains this by account/BIN.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">04</div>
+    <div class="gap-text">
+      <strong>ACRIS Mortgage and Debt Structure (not joined to pressure model).</strong> For privately-owned buildings, ACRIS recorded mortgages reveal debt structure and maturity. Owners with floating-rate debt originated 2020–2022 face refinancing at current rates — a real squeeze. The ability to absorb a wage increase vs. the owners who genuinely cannot is distinguishable by debt coverage ratio, but that calculation requires the mortgage data. ACRIS data is public and in the database but not joined to the ownership/pressure model.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">05</div>
+    <div class="gap-text">
+      <strong>Direct 32BJ Membership Data by Building (first-party only).</strong> Which buildings have 32BJ-covered workers, at which job classifications, and at what current wage rates. This is the single most important input to computing what a 3% vs. 4% vs. 5% annual wage increase costs RAB in aggregate and by portfolio. Without it, the cost-of-settlement number is an estimate.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">06</div>
+    <div class="gap-text">
+      <strong>HPD Registration / Unidentified Owner Resolution (19 buildings, 9,420 units).</strong> The rank-3 cluster of unidentified buildings is a material gap. HPD registration requires a named principal. These BBLs should be run against HPD building registration to identify ownership. Additionally, the Kings Village Corp. / Kings Village Corp name duplication across PLUTO suggests wider entity-matching problems — there may be other portfolio concentrations masked by minor name variants across the 1,320 distinct owner entries.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">07</div>
+    <div class="gap-text">
+      <strong>CBA Effective and Expiration Dates Not Indexed.</strong> All five 32BJ CBA documents in the corpus are missing date metadata. This needs to be corrected before any query about "current" wage rates, benefit contributions, or reopener clauses returns temporally accurate results. Fix this before the session — it is a data entry issue, not a missing document.
+    </div>
+  </div>
+
+  <div class="gap-item">
+    <div class="gap-num">08</div>
+    <div class="gap-text">
+      <strong>HPD Violations BBL Index Gap (query performance).</strong> The hpd_violations table contains 128,501 open Class C violations citywide but the BBL column lacks the index needed to join against the RAB universe within the query timeout threshold. This is a database optimization issue, not missing data. Adding a btree index on hpd_violations.bbl will unlock the full HPD cross-analysis. That should be done before session.
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="doc-footer">
+  <div class="footer-text">buildnyc.ai &nbsp;&mdash;&nbsp; Confidential attorney work product &nbsp;&mdash;&nbsp; March 25, 2026</div>
+  <div class="footer-text">Tables: pluto &middot; ecb_violations &middot; hpd_violations &middot; swo_records &middot; labor_knowledge_docs</div>
+  <div class="footer-text">Pressure scores: LL97/FISP/ECB/HPD-C composite &middot; prior computation</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYC Underground · 3D Geological Model</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050810;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#e0e0e8}
+#c{display:block;width:100vw;height:100vh;cursor:grab}
+#c:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;z-index:10}
+
+/* Loading */
+#loading{position:absolute;inset:0;background:#050810;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .6s}
+#loading h1{font-size:17px;font-weight:700;background:linear-gradient(135deg,#00e5a0,#00b4d8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.5px}
+.lsub{color:#6b6b80;font-size:11px;font-family:monospace}
+.lbar{width:300px;height:2px;background:rgba(0,229,160,.12);border-radius:1px;overflow:hidden}
+.lbar .lbf{height:100%;background:#00e5a0;border-radius:1px;transition:width .4s;width:0}
+
+/* Top left */
+.hud-tl{position:absolute;top:16px;left:16px;z-index:50}
+.hud-tl h1{font-size:13px;font-weight:700;background:linear-gradient(135deg,#00e5a0,#00b4d8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.back-link{color:#3a3a54;font-size:10px;text-decoration:none;font-family:monospace;transition:color .15s;letter-spacing:.3px}
+.back-link:hover{color:#00e5a0}
+
+/* Top right stats */
+.hud-tr{position:absolute;top:16px;right:16px;z-index:50;text-align:right;font-family:monospace;font-size:10px;color:#3a3a54;line-height:1.9}
+.hud-tr b{color:#6b6b80}
+
+/* Controls panel */
+.ctrl{position:absolute;bottom:20px;left:16px;z-index:50;background:rgba(5,8,16,.96);backdrop-filter:blur(14px);border:1px solid #131320;border-radius:10px;padding:13px 16px;font-size:11px;width:236px}
+.ctrl .ch{color:#3a3a54;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;margin:0 0 7px}
+.ctrl .ch.mt{margin-top:10px}
+.mode-row{display:flex;gap:3px;margin-bottom:4px}
+.mode-row button{flex:1;background:#0a0d16;border:1px solid #131320;border-radius:5px;padding:5px 0;color:#4a4a64;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.mode-row button.on{color:#00e5a0;border-color:rgba(0,229,160,.3);background:rgba(0,229,160,.06)}
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.srow label{color:#4a4a64;font-size:10px;flex-shrink:0;width:72px}
+.srow input[type=range]{flex:1;accent-color:#00e5a0;cursor:pointer}
+.srow span{color:#c0c0d0;font-size:10px;font-family:monospace;width:28px;text-align:right;flex-shrink:0}
+.trow{display:flex;align-items:center;gap:7px;margin-bottom:3px;cursor:pointer;padding:1px 0}
+.trow input[type=checkbox]{accent-color:#00e5a0;cursor:pointer;flex-shrink:0}
+.trow span{color:#6b6b80;font-size:10px}
+.legend{margin-top:10px;padding-top:10px;border-top:1px solid #131320}
+.lgrad{width:100%;height:5px;border-radius:2px;margin:4px 0 3px}
+.llbl{display:flex;justify-content:space-between;color:#3a3a54;font-size:9px}
+
+/* Tooltip */
+#tip{position:fixed;z-index:300;background:rgba(5,8,16,.98);border:1px solid #1a1a2e;border-radius:8px;padding:10px 13px;font-size:11px;line-height:1.7;pointer-events:none;display:none;min-width:185px;max-width:230px}
+#tip .tt{color:#00e5a0;font-weight:700;font-size:11px;margin-bottom:5px;font-family:monospace}
+#tip .tf{display:flex;justify-content:space-between;gap:12px}
+#tip .tl{color:#4a4a64;font-size:10px}
+#tip .tv{color:#e0e0e8;font-weight:600;font-size:10px}
+#tip .td{color:#3a3a54;font-size:9px;font-style:italic;margin-top:3px}
+#tip .tsep{border-top:1px solid #131320;margin:4px 0}
+
+/* Boring log panel */
+#boring-panel{position:fixed;top:16px;right:16px;z-index:400;background:rgba(5,8,16,.98);border:1px solid #1a1a2e;border-radius:10px;padding:14px 16px;font-size:11px;width:300px;max-height:84vh;overflow-y:auto;display:none}
+#boring-panel .bp-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+#boring-panel .bp-title{color:#00e5a0;font-weight:700;font-size:12px;font-family:monospace}
+#boring-panel .bp-close{background:none;border:none;color:#3a3a54;font-size:16px;cursor:pointer;line-height:1;padding:0}
+#boring-panel .bp-close:hover{color:#e0e0e8}
+#boring-panel .bp-meta{color:#3a3a54;font-size:9px;margin-bottom:10px;line-height:1.7}
+#boring-panel .bp-actions{display:flex;gap:5px;margin-bottom:10px}
+#boring-panel .bp-actions button{flex:1;background:#0a0d16;border:1px solid #131320;border-radius:5px;padding:5px 0;color:#4a4a64;font-size:9px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+#boring-panel .bp-actions button:hover{color:#00e5a0;border-color:rgba(0,229,160,.3)}
+#boring-panel .bp-actions button.loading{color:#ffd166;border-color:rgba(255,209,102,.3)}
+#boring-panel .bp-boring{border:1px solid #131320;border-radius:6px;padding:9px 11px;margin-bottom:8px}
+#boring-panel .bp-boring-id{color:#ffd166;font-weight:700;font-size:10px;font-family:monospace;margin-bottom:4px}
+#boring-panel .bp-boring-meta{color:#3a3a54;font-size:9px;margin-bottom:7px;line-height:1.6}
+.bp-log{display:flex;gap:0;font-size:9px}
+.bp-log-col{display:flex;flex-direction:column;gap:0}
+.bp-log-bar-wrap{flex:1;display:flex;align-items:center;gap:4px;padding:1px 0}
+.bp-log-swatch{width:8px;border-radius:1px;flex-shrink:0}
+.bp-log-depth{color:#3a3a54;font-family:monospace;width:50px;flex-shrink:0;font-size:8px;line-height:1.4;padding-top:1px}
+.bp-log-label{color:#c0c0d0;flex:1;line-height:1.4;padding-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.bp-log-cls{color:#4a4a64;font-family:monospace;font-size:8px;flex-shrink:0;padding-top:1px}
+.bp-spt-bar{height:8px;background:#ffd166;border-radius:0 2px 2px 0;opacity:.7;flex-shrink:0;margin-top:4px}
+.bp-spt-val{color:#ffd166;font-size:8px;font-family:monospace;margin-left:2px;flex-shrink:0}
+.bp-spt-row{display:flex;align-items:center;gap:2px;padding:1px 0 1px 62px}
+#boring-panel .bp-empty{color:#3a3a54;font-size:10px;font-style:italic;text-align:center;padding:12px 0}
+#boring-panel .bp-hint{color:#2a2a3e;font-size:9px;margin-top:8px;text-align:center}
+
+/* AI Report panel */
+#ai-panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:500;background:rgba(5,8,16,.99);border:1px solid #1a1a2e;border-radius:12px;padding:20px;width:520px;max-width:90vw;max-height:80vh;overflow-y:auto;display:none}
+#ai-panel h2{color:#00e5a0;font-size:13px;font-weight:700;margin-bottom:4px;font-family:monospace}
+#ai-panel .ai-sub{color:#3a3a54;font-size:9px;margin-bottom:14px;font-family:monospace}
+#ai-panel .ai-close{position:absolute;top:14px;right:16px;background:none;border:none;color:#3a3a54;font-size:18px;cursor:pointer}
+#ai-panel .ai-close:hover{color:#e0e0e8}
+#ai-panel .ai-body{color:#c0c0d0;font-size:11px;line-height:1.75;white-space:pre-wrap;font-family:monospace}
+#ai-panel .ai-loading{color:#4a4a64;font-size:11px;font-family:monospace;text-align:center;padding:20px 0}
+
+/* Coverage badge on mode buttons */
+.cov-badge{font-size:8px;color:#e09050;margin-left:2px;font-weight:400}
+
+/* Sparse-data toast */
+#sparse-toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:500;background:rgba(180,100,20,.92);border:1px solid rgba(220,130,30,.5);border-radius:7px;padding:8px 16px;font-size:11px;color:#ffe0b0;font-family:monospace;pointer-events:none;display:none;text-align:center;max-width:360px}
+
+/* Share toast */
+#share-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:500;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);border-radius:7px;padding:8px 16px;font-size:11px;color:#00e5a0;font-family:monospace;pointer-events:none;display:none;text-align:center}
+
+/* North arrow */
+.north{position:absolute;bottom:100px;right:20px;z-index:50;width:32px;text-align:center}
+.north svg{display:block;margin:0 auto}
+.north .nl{color:#2a2a3e;font-size:9px;font-family:monospace;letter-spacing:1px;margin-top:2px}
+
+/* Interaction hint */
+.hint{position:absolute;bottom:24px;right:16px;z-index:50;color:#262636;font-size:9px;font-family:monospace;text-align:right;line-height:1.9;pointer-events:none}
+
+/* Search results */
+#search-results div{padding:7px 12px;font-size:10px;color:#c0c0d0;cursor:pointer;border-bottom:1px solid #0d0d1a;font-family:monospace}
+#search-results div:last-child{border-bottom:none}
+#search-results div:hover{background:rgba(0,229,160,.06);color:#00e5a0}
+
+/* Legends */
+#legend-spt .spt-scale{display:flex;align-items:center;gap:6px;margin-top:4px}
+#legend-spt .spt-blk{height:6px;flex:1;border-radius:2px}
+#legend-nyc .nyc-items{display:flex;flex-wrap:wrap;gap:3px 6px;margin-top:4px}
+#legend-nyc .nyc-item{display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80}
+#legend-pile .pile-items{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:4px}
+#legend-pile .pile-item{display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80}
+</style>
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="sparse-toast"></div>
+<div id="share-toast">Link copied to clipboard</div>
+<div id="labels"></div>
+
+<!-- Loading -->
+<div id="loading">
+  <h1>NYC Underground · 3D Geological Model</h1>
+  <div class="lsub" id="lstat">Initializing...</div>
+  <div class="lbar"><div class="lbf" id="lbf"></div></div>
+  <div class="lsub" id="lcnt" style="color:#262636">–</div>
+</div>
+
+<!-- Top left -->
+<div class="hud-tl">
+  <h1>NYC Underground · 3D</h1>
+  <a class="back-link" id="back-link" href="#">← 2D Map</a>
+</div>
+
+<!-- Top right -->
+<div class="hud-tr">
+  <b id="vert-hud">10×</b> vertical exaggeration<br>
+  <b>38,925</b> kriging cells<br>
+  <b>112,088</b> boring observations
+</div>
+
+<!-- Tooltip -->
+<div id="tip"></div>
+
+<!-- Boring log panel -->
+<div id="boring-panel">
+  <div class="bp-head">
+    <div class="bp-title" id="bp-title">Boring Logs</div>
+    <button class="bp-close" onclick="document.getElementById('boring-panel').style.display='none'">×</button>
+  </div>
+  <div class="bp-meta" id="bp-meta"></div>
+  <div class="bp-actions">
+    <button id="btn-ai-report" onclick="requestAIReport()">AI Site Report</button>
+    <button onclick="shareLocation()">Share Location</button>
+    <button onclick="exportCellCSV()">Export CSV</button>
+  </div>
+  <div id="bp-content"></div>
+  <div class="bp-hint">Press Esc to close</div>
+</div>
+
+<!-- AI Report panel -->
+<div id="ai-panel">
+  <button class="ai-close" onclick="document.getElementById('ai-panel').style.display='none'">×</button>
+  <h2 id="ai-title">AI Site Report</h2>
+  <div class="ai-sub" id="ai-sub">Generating geotechnical assessment…</div>
+  <div class="ai-body" id="ai-body"><div class="ai-loading">Analyzing subsurface conditions…</div></div>
+</div>
+
+<!-- Search bar -->
+<div id="search-bar" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:60;display:none">
+  <div style="display:flex;gap:6px;align-items:center;background:rgba(5,8,16,.97);border:1px solid #1a1a2e;border-radius:8px;padding:7px 10px;width:320px">
+    <svg width="13" height="13" fill="none" stroke="#3a3a54" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input id="search-input" type="text" placeholder="Search NYC address…" autocomplete="off"
+      style="flex:1;background:none;border:none;outline:none;color:#e0e0e8;font-size:11px;font-family:inherit;caret-color:#00e5a0"
+      aria-label="Search address">
+    <span id="search-spinner" style="display:none;color:#3a3a54;font-size:10px">…</span>
+  </div>
+  <div id="search-results" style="background:rgba(5,8,16,.98);border:1px solid #1a1a2e;border-radius:6px;margin-top:4px;overflow:hidden;display:none"></div>
+  <div id="search-error" style="color:#e05050;font-size:9px;font-family:monospace;margin-top:4px;display:none"></div>
+</div>
+
+<!-- Controls -->
+<div class="ctrl" id="ctrl-panel" style="display:none">
+  <div class="ch">Surface Mode</div>
+  <div class="mode-row">
+    <button class="on" onclick="setMode('bedrock',this)">Bedrock</button>
+    <button onclick="setMode('gw',this)">Water Table</button>
+    <button onclick="setMode('fill',this)">Fill Depth</button>
+  </div>
+  <div class="mode-row">
+    <button onclick="setMode('soil',this)">Soil USCS</button>
+    <button onclick="setMode('obstruction',this)">Obstruction</button>
+    <button onclick="setMode('liquefaction',this)">Liquefaction</button>
+  </div>
+  <div class="mode-row">
+    <button onclick="setMode('spt',this)">SPT N<span class="cov-badge" id="spt-cov">–%</span></button>
+    <button onclick="setMode('nyc',this)">NYC Class<span class="cov-badge" id="nyc-cov">–%</span></button>
+    <button onclick="setMode('pile',this)">Pile Type<span class="cov-badge" id="pile-cov">–%</span></button>
+  </div>
+
+  <div class="ch mt">Vertical Exaggeration</div>
+  <div class="srow">
+    <label>Exaggeration</label>
+    <input type="range" min="2" max="25" value="10" id="exag-sl" oninput="setExag(+this.value)">
+    <span id="exag-v">10×</span>
+  </div>
+
+  <div class="ch mt">Layers</div>
+  <label class="trow"><input type="checkbox" id="tog-ground" checked onchange="toggleLayer('ground',this.checked)"><span>Ground surface</span></label>
+  <label class="trow"><input type="checkbox" id="tog-gw" checked onchange="toggleLayer('gw',this.checked)"><span>Groundwater table</span></label>
+  <label class="trow"><input type="checkbox" id="tog-borings" checked onchange="toggleLayer('borings',this.checked)"><span>Boring locations</span></label>
+  <label class="trow"><input type="checkbox" id="tog-sea" checked onchange="toggleLayer('sea',this.checked)"><span>Sea level plane</span></label>
+
+  <div class="ch mt">Buildings &amp; Infrastructure</div>
+  <label class="trow"><input type="checkbox" id="tog-buildings" onchange="toggleBuildings(this.checked)"><span>Building footprints</span></label>
+  <label class="trow"><input type="checkbox" id="tog-subway" onchange="toggleInfra('subway',this.checked)"><span>MTA subway lines</span></label>
+  <label class="trow"><input type="checkbox" id="tog-stations" onchange="toggleInfra('stations',this.checked)"><span>Subway stations</span></label>
+  <label class="trow"><input type="checkbox" id="tog-gwwells" onchange="toggleInfra('gwwells',this.checked)"><span>Groundwater wells</span></label>
+  <label class="trow"><input type="checkbox" id="tog-contamination" onchange="toggleInfra('contamination',this.checked)"><span>Contamination sites</span></label>
+  <label class="trow"><input type="checkbox" id="tog-outfalls" onchange="toggleInfra('outfalls',this.checked)"><span>DEP outfalls</span></label>
+  <label class="trow"><input type="checkbox" id="tog-gi" onchange="toggleInfra('gi',this.checked)"><span>Green infrastructure</span></label>
+
+  <div class="ch mt">Display</div>
+  <div style="display:flex;gap:4px;margin-bottom:6px">
+    <button id="btn-cb" onclick="toggleColorblind()" style="flex:1;background:#0a0d16;border:1px solid #131320;border-radius:5px;padding:5px 0;color:#4a4a64;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit" title="Toggle color-blind safe palette" aria-pressed="false">Color-Blind</button>
+    <button onclick="exportCSV()" style="flex:1;background:#0a0d16;border:1px solid #131320;border-radius:5px;padding:5px 0;color:#4a4a64;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit" title="Download grid as CSV">Export CSV</button>
+    <button onclick="shareLocation()" style="flex:1;background:#0a0d16;border:1px solid #131320;border-radius:5px;padding:5px 0;color:#4a4a64;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit" title="Copy shareable link">Share</button>
+  </div>
+  <div class="srow">
+    <label>Ground</label>
+    <input type="range" min="0" max="60" value="30" id="op-ground" oninput="setOpacity('ground',+this.value/100)">
+    <span id="op-ground-v">30%</span>
+  </div>
+  <div class="srow">
+    <label>Water table</label>
+    <input type="range" min="0" max="60" value="22" id="op-gw" oninput="setOpacity('gw',+this.value/100)">
+    <span id="op-gw-v">22%</span>
+  </div>
+
+  <div class="ch mt">Cross Section</div>
+  <div class="mode-row">
+    <button id="xs-off" class="on" onclick="setCS('off',this)">Off</button>
+    <button id="xs-ew" onclick="setCS('ew',this)">E–W Slice</button>
+    <button id="xs-ns" onclick="setCS('ns',this)">N–S Slice</button>
+  </div>
+  <div class="srow" id="xs-row" style="display:none">
+    <label>Position</label>
+    <input type="range" min="-100" max="100" value="0" id="xs-sl" oninput="updateCS(+this.value)">
+    <span id="xs-v">0</span>
+  </div>
+
+  <!-- Legends (swap by mode) -->
+  <div class="legend" id="legend-grad">
+    <div class="lgrad" id="lgrad" style="background:linear-gradient(to right,#0d2240,#1a3a5c,#7a5c14,#4a7c59,#8a9a8a,#e0e4e0)"></div>
+    <div class="llbl"><span id="lmin">−120 ft</span><span id="llabel">Bedrock Elevation (AMSL)</span><span id="lmax">+450 ft</span></div>
+  </div>
+  <div class="legend" id="legend-soil" style="display:none">
+    <div style="display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px">
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(185,148,55);flex-shrink:0"></span>SM</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(210,175,80);flex-shrink:0"></span>SP</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(170,125,48);flex-shrink:0"></span>SC</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(175,88,65);flex-shrink:0"></span>CL</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(140,155,80);flex-shrink:0"></span>ML</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(210,130,55);flex-shrink:0"></span>GP/GW</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(80,120,68);flex-shrink:0"></span>Organic</span>
+      <span style="display:flex;align-items:center;gap:3px;font-size:9px;color:#6b6b80"><span style="width:9px;height:9px;border-radius:2px;background:rgb(120,118,110);flex-shrink:0"></span>Fill</span>
+    </div>
+    <div style="color:#2a2a3e;font-size:9px;margin-top:5px">Surficial USCS · boring-derived + geology map</div>
+  </div>
+  <div class="legend" id="legend-obstr" style="display:none">
+    <div class="lgrad" style="background:linear-gradient(to right,rgb(50,55,65),rgb(200,130,40),rgb(235,60,25))"></div>
+    <div class="llbl"><span>0%</span><span>Obstruction Rate</span><span>100%</span></div>
+    <div style="color:#2a2a3e;font-size:9px;margin-top:4px">Fraction of borings with boulder/debris/refusal keywords</div>
+  </div>
+  <div class="legend" id="legend-liq" style="display:none">
+    <div class="lgrad" style="background:linear-gradient(to right,rgb(20,120,30),rgb(200,220,20),rgb(240,140,20),rgb(255,30,15))"></div>
+    <div class="llbl"><span>Low</span><span>Liquefaction Risk</span><span>High</span></div>
+    <div style="color:#2a2a3e;font-size:9px;margin-top:4px">Soil + GW depth + fill + SPT N · 100% land coverage</div>
+  </div>
+  <div class="legend" id="legend-spt" style="display:none">
+    <div id="legend-spt-body">
+      <div class="lgrad" style="background:linear-gradient(to right,#1a0a40,#4a0878,#9a1060,#e84040,#f8a020,#f8f020)"></div>
+      <div class="llbl"><span>0 (very soft)</span><span>SPT N-value</span><span>50+ (dense)</span></div>
+    </div>
+    <div style="color:#2a2a3e;font-size:9px;margin-top:4px">Avg N-value in top 20 ft · derived from boring logs</div>
+  </div>
+  <div class="legend" id="legend-nyc" style="display:none">
+    <div class="nyc-items">
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#b0b4c8;display:inline-block"></span>Rock</span>
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#d09830;display:inline-block"></span>Dense Sand</span>
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#e0c060;display:inline-block"></span>Med Sand</span>
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#c05840;display:inline-block"></span>Clay</span>
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#8a9850;display:inline-block"></span>Silt</span>
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#787060;display:inline-block"></span>Fill</span>
+      <span class="nyc-item"><span style="width:9px;height:9px;border-radius:2px;background:#503828;display:inline-block"></span>Uncontrolled Fill</span>
+    </div>
+    <div style="color:#2a2a3e;font-size:9px;margin-top:5px">NYC Building Code §1804 soil classes · layer-thickness weighted</div>
+  </div>
+  <div class="legend" id="legend-pile" style="display:none">
+    <div class="pile-items">
+      <span class="pile-item"><span style="width:9px;height:9px;border-radius:2px;background:#e06030;display:inline-block"></span>Helical</span>
+      <span class="pile-item"><span style="width:9px;height:9px;border-radius:2px;background:#a030e0;display:inline-block"></span>Micropile</span>
+      <span class="pile-item"><span style="width:9px;height:9px;border-radius:2px;background:#3070e0;display:inline-block"></span>Caisson</span>
+      <span class="pile-item"><span style="width:9px;height:9px;border-radius:2px;background:#30c080;display:inline-block"></span>Auger Cast</span>
+      <span class="pile-item"><span style="width:9px;height:9px;border-radius:2px;background:#c08030;display:inline-block"></span>Timber</span>
+      <span class="pile-item"><span style="width:9px;height:9px;border-radius:2px;background:#6090c0;display:inline-block"></span>Steel</span>
+    </div>
+    <div style="color:#2a2a3e;font-size:9px;margin-top:5px">Most common pile recommendation · from boring reports</div>
+  </div>
+</div>
+
+<!-- Hint -->
+<div class="hint" id="hint">Drag to rotate &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan<br>Hover for data &nbsp;·&nbsp; <b style="color:#4a4a64">Click</b> for boring logs &nbsp;·&nbsp; <b style="color:#4a4a64">1–9</b> change mode &nbsp;·&nbsp; <b style="color:#4a4a64">C</b> colorblind &nbsp;·&nbsp; <b style="color:#4a4a64">S</b> share</div>
+
+<!-- North arrow -->
+<div class="north">
+  <svg width="20" height="32" viewBox="0 0 20 32"><polygon points="10,2 17,18 10,14 3,18" fill="#2a2a3e"/><polygon points="10,30 3,14 10,18 17,14" fill="#1a1a2a"/></svg>
+  <div class="nl">N</div>
+</div>
+
+<script>
+window.onerror = function(msg, src, line, col, err) {
+  var el = document.getElementById('lstat');
+  if (el) el.textContent = 'Error L' + line + ': ' + msg;
+  return false;
+};
+
+// ── Config ─────────────────────────────────────────────────────────────────
+const SB   = 'https://dvuesyuthwfyclapaviv.supabase.co';
+const AK   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dWVzeXV0aHdmeWNsYXBhdml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwMDY4ODQsImV4cCI6MjA4NDU4Mjg4NH0.BarPXD9CD4eW_PVq6KefDT5sFekDKcsUWCSRYlngKEA';
+const ANT  = process.env.ANTHROPIC_API_KEY || '';
+const HDR  = { apikey: AK, Authorization: `Bearer ${AK}` };
+const REF_LAT = 40.728, REF_LNG = -73.985;
+const COS_LAT = Math.cos(REF_LAT * Math.PI / 180);
+const MPD     = 111319.5;
+const LAT0 = 40.49, LNG0 = -74.26, STEP = 0.0025;
+const STATIC_GRID_URL = `${SB}/storage/v1/object/public/web/geotech_grid_static.json`;
+const STATIC_FIELDS = ['id','lat','lon','is_land','elev','bedrock_depth','gw_pred_depth','gw_elev','soil_cls','obs_den','obs_dep','spt_n','nyc_cls','bearing','pile','confidence','geo_code','bedrock_var','gw_var'];
+
+let VERT_EXAG = 10;
+let currentMode = 'bedrock';
+let currentClickCell = null, currentClickLat = 0, currentClickLng = 0;
+
+// ── Renderer ───────────────────────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const labelRenderer = new THREE.CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.style.cssText = 'position:absolute;top:0;pointer-events:none';
+document.getElementById('labels').appendChild(labelRenderer.domElement);
+
+// ── Scene ──────────────────────────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050810);
+scene.fog = new THREE.FogExp2(0x050810, 0.000014);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 50, 300000);
+camera.position.set(5000, 16000, 28000);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(-1500, -2000, -3000);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance   = 300;
+controls.maxDistance   = 100000;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.update();
+
+// ── Lighting ───────────────────────────────────────────────────────────────
+scene.add(new THREE.HemisphereLight(0x2a3a50, 0x150d00, 0.75));
+const sun = new THREE.DirectionalLight(0xfff5e8, 1.5);
+sun.position.set(10000, 25000, 14000);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 100; sun.shadow.camera.far = 100000;
+sun.shadow.camera.left = -35000; sun.shadow.camera.right = 35000;
+sun.shadow.camera.top = 35000; sun.shadow.camera.bottom = -35000;
+scene.add(sun);
+const fillLight = new THREE.DirectionalLight(0x2050a0, 0.35);
+fillLight.position.set(-6000, -1000, -10000);
+scene.add(fillLight);
+
+// ── State ──────────────────────────────────────────────────────────────────
+let gridData = null, cellMap = new Map();
+let numX = 0, numY = 0, minGX = 0, minGY = 0;
+let bedrockMesh = null, groundMesh = null, gwMesh = null, seaMesh = null, boringPts = null;
+let csMode = 'off', csPlanes = [];
+
+// ── Coordinate helpers ─────────────────────────────────────────────────────
+function toXYZ(lat, lng, elevFt) {
+  return [
+    (lng - REF_LNG) * COS_LAT * MPD,
+    elevFt * 0.3048 * VERT_EXAG,
+    -(lat - REF_LAT) * MPD
+  ];
+}
+function elevY(ft) { return ft * 0.3048 * VERT_EXAG; }
+
+function cellFromLatLng(lat, lng) {
+  const gx = Math.round((lng - LNG0) / STEP);
+  const gy = Math.round((lat - LAT0) / STEP);
+  return cellMap.get(gx + '_' + gy);
+}
+
+// ── Geological color ramps ─────────────────────────────────────────────────
+function interpColor(stops, val) {
+  for (let i = 1; i < stops.length; i++) {
+    const [lo, clo] = stops[i-1], [hi, chi] = stops[i];
+    if (val <= hi) {
+      const t = Math.max(0, Math.min(1, (val - lo) / (hi - lo)));
+      return [Math.round(clo[0]+t*(chi[0]-clo[0])), Math.round(clo[1]+t*(chi[1]-clo[1])), Math.round(clo[2]+t*(chi[2]-clo[2]))];
+    }
+  }
+  return stops[stops.length-1][1];
+}
+
+const BEDROCK_STOPS = [[-120,[8,20,45]],[-30,[18,45,85]],[0,[35,65,90]],[20,[90,65,18]],[80,[120,90,22]],[160,[68,110,72]],[240,[120,138,118]],[340,[200,208,196]],[450,[230,235,228]]];
+function bedrockColor(e)  { return interpColor(BEDROCK_STOPS, e ?? -80); }
+
+const GW_STOPS = [[-30,[8,25,55]],[0,[12,60,110]],[20,[18,90,155]],[40,[30,130,195]],[70,[60,165,215]]];
+function gwColor(e)       { return interpColor(GW_STOPS, e ?? 0); }
+
+function gwElev(cell) {
+  if (cell.gw_elev != null) return cell.gw_elev;
+  return (cell.elev ?? 0) - (cell.gw_pred_depth ?? 8);
+}
+
+const FILL_STOPS = [[0,[40,32,18]],[5,[100,78,22]],[15,[140,105,28]],[28,[110,72,20]],[45,[75,42,12]]];
+function fillColor(d)     { return interpColor(FILL_STOPS, d ?? 0); }
+
+const SOIL_COLORS = {
+  'SP':[210,175,80],'SW':[200,165,65],'SM':[185,148,55],'SP-SM':[195,160,68],'SP/SM':[195,160,68],'SC':[170,125,48],
+  'GP':[210,130,55],'GW':[200,120,45],'GM':[190,115,40],'GC':[175,100,38],
+  'ML':[140,155,80],'MH':[120,138,68],
+  'CL':[175,88,65],'CH':[155,72,55],'CL-ML':[160,98,70],
+  'OL':[80,120,68],'OH':[68,108,58],'PT':[48,88,45],
+  'FILL':[120,118,110],
+};
+function normSoil(s) {
+  if (!s) return null;
+  const u = s.toUpperCase().trim();
+  if (u === 'FILL' || u.startsWith('FILL') || u === '7') return 'FILL';
+  return u;
+}
+function soilColor(cell) {
+  const s = normSoil(cell ? cell.soil_cls : null);
+  if (s && SOIL_COLORS[s]) return SOIL_COLORS[s];
+  return [55, 60, 80];
+}
+
+function bedrockElev(cell) {
+  if (!cell) return -80;
+  if (cell.elev != null && cell.bedrock_depth != null) return cell.elev - cell.bedrock_depth;
+  if (cell.bedrock_depth != null) return 25 - +cell.bedrock_depth;
+  return -80;
+}
+
+function obstructionColor(density) {
+  if (density == null) return [20,20,30];
+  const t = Math.min(1, Math.max(0, +density));
+  if (t < 0.3) { const s=t/0.3; return [Math.round(50+s*150),Math.round(55+s*75),Math.round(65-s*25)]; }
+  if (t < 0.6) { const s=(t-0.3)/0.3; return [Math.round(200+s*35),Math.round(130-s*70),Math.round(40-s*15)]; }
+  const s=(t-0.6)/0.4; return [Math.round(235+s*20),Math.round(60-s*30),Math.round(25-s*10)];
+}
+
+function liquefactionColor(score) {
+  if (score == null) return [20,20,30];
+  const t = Math.min(1, Math.max(0, +score));
+  if (t < 0.35) { const s=t/0.35; return [Math.round(20+s*180),Math.round(120+s*100),Math.round(30-s*10)]; }
+  if (t < 0.65) { const s=(t-0.35)/0.3; return [Math.round(200+s*40),Math.round(220-s*80),20]; }
+  const s=(t-0.65)/0.35; return [Math.round(240+s*15),Math.round(140-s*120),Math.round(20-s*10)];
+}
+
+// SPT N color: purple (0) → red → orange → yellow (50+)
+const SPT_STOPS = [[0,[26,10,64]],[8,[74,8,120]],[15,[154,16,96]],[25,[232,64,64]],[35,[248,160,32]],[50,[248,240,32]]];
+function sptColor(n) {
+  if (n == null) return [20,20,30];
+  return interpColor(SPT_STOPS, Math.min(50, +n));
+}
+
+// NYC Building Code class colors
+const NYC_CLASS_COLORS = {
+  '1a-Rock':[176,180,200], '1b-Rock':[160,164,184], '1c-Rock':[144,148,168], '1d-WeathRock':[130,120,145],
+  '2-Gravel':[200,148,48],
+  '3a-DenseSand':[208,152,48], '3b-MedSand':[224,192,96],
+  '4a-StiffClay':[192,88,64], '4b-MedClay':[176,72,56], '4c-SoftClay':[152,56,48],
+  '5-Silt':[138,152,80],
+  '6-Fill':[120,112,96], '7-UncontFill':[80,56,40],
+};
+function nycClassColor(cell) {
+  const c = cell ? cell.nyc_cls : null;
+  if (c && NYC_CLASS_COLORS[c]) return NYC_CLASS_COLORS[c];
+  return [25,25,38];
+}
+
+// Pile type colors
+const PILE_COLORS = {
+  'Helical':[224,96,48], 'Micropile':[160,48,224], 'Caisson':[48,112,224],
+  'Auger Cast':[48,192,128], 'Timber':[192,128,48],
+  'Steel Pipe':[96,144,192], 'Steel H-Pile':[80,128,176],
+  'Concrete':[128,128,144], 'Spread Footing':[160,176,160], 'Pile':[80,80,96],
+};
+function pileColor(cell) {
+  const p = cell ? cell.pile : null;
+  if (p && PILE_COLORS[p]) return PILE_COLORS[p];
+  return [25,25,38];
+}
+
+// ── Colorblind mode ─────────────────────────────────────────────────────────
+let colorblindMode = false;
+
+function getColor(cell) {
+  if (!cell) return [20,20,30];
+  if (colorblindMode && (currentMode==='bedrock'||currentMode==='fill'||currentMode==='gw')) {
+    if (currentMode==='gw')   return gwColor(gwElev(cell));
+    if (currentMode==='fill') return fillColor(cell.fill_depth);
+    return cbBedrockColor(bedrockElev(cell));
+  }
+  if (colorblindMode && currentMode==='liquefaction') return cbLiqColor(cell.liquefaction_susceptibility);
+  switch (currentMode) {
+    case 'gw':          return gwColor(gwElev(cell));
+    case 'fill':        return fillColor(cell.fill_depth);
+    case 'soil':        return soilColor(cell);
+    case 'obstruction': return obstructionColor(cell.obs_den);
+    case 'liquefaction':return liquefactionColor(cell.liquefaction_susceptibility);
+    case 'spt':         return sptColor(cell.spt_n);
+    case 'nyc':         return nycClassColor(cell);
+    case 'pile':        return pileColor(cell);
+    default:            return bedrockColor(bedrockElev(cell));
+  }
+}
+
+// ── Geometry builder ───────────────────────────────────────────────────────
+function buildGeometry(elevFn) {
+  const nV = numX * numY;
+  const pos = new Float32Array(nV * 3);
+  for (let gy = 0; gy < numY; gy++) {
+    for (let gx = 0; gx < numX; gx++) {
+      const idx  = gy * numX + gx;
+      const cell = cellMap.get((gx+minGX)+'_'+(gy+minGY));
+      const lat  = cell ? cell.lat  : LAT0 + (gy+minGY)*STEP;
+      const lng  = cell ? cell.lon : LNG0 + (gx+minGX)*STEP;
+      const elev = cell ? (elevFn(cell) ?? 0) : 0;
+      const [x,y,z] = toXYZ(lat,lng,elev);
+      pos[idx*3]=x; pos[idx*3+1]=y; pos[idx*3+2]=z;
+    }
+  }
+  const nTri = (numX-1)*(numY-1)*2;
+  const idx  = new Uint32Array(nTri*3);
+  let i=0;
+  for (let gy=0;gy<numY-1;gy++) for (let gx=0;gx<numX-1;gx++) {
+    const a=gy*numX+gx,b=gy*numX+gx+1,c=(gy+1)*numX+gx,d=(gy+1)*numX+gx+1;
+    idx[i++]=a;idx[i++]=c;idx[i++]=b;idx[i++]=b;idx[i++]=c;idx[i++]=d;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildColorAttr() {
+  const col = new Float32Array(numX*numY*3);
+  for (let gy=0;gy<numY;gy++) for (let gx=0;gx<numX;gx++) {
+    const idx  = gy*numX+gx;
+    const cell = cellMap.get((gx+minGX)+'_'+(gy+minGY));
+    const [r,g,b] = getColor(cell);
+    col[idx*3]=r/255; col[idx*3+1]=g/255; col[idx*3+2]=b/255;
+  }
+  return new THREE.BufferAttribute(col,3);
+}
+
+// ── Mesh builders ──────────────────────────────────────────────────────────
+function buildBedrockMesh() {
+  const geo = buildGeometry(bedrockElev);
+  geo.setAttribute('color', buildColorAttr());
+  const mat = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide, clippingPlanes:csPlanes });
+  const mesh = new THREE.Mesh(geo,mat);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+function buildGroundMesh() {
+  // Only render ground surface for land cells; push water cells below sea to avoid overlap
+  const geo = buildGeometry(c => c.is_land ? (c.elev ?? 0) : -60);
+  const mat = new THREE.MeshLambertMaterial({ color:0x1e2535, transparent:true, opacity:0.30, side:THREE.DoubleSide, depthWrite:false, clippingPlanes:csPlanes });
+  const m = new THREE.Mesh(geo,mat);
+  m.renderOrder = 2;
+  return m;
+}
+function buildGWMesh() {
+  // Only render GW for land cells; clamp GW to strictly below ground surface
+  const geo = buildGeometry(c => {
+    if (!c.is_land) return -60;
+    const gw = gwElev(c);
+    const ground = c.elev ?? 0;
+    return Math.min(gw, ground - 0.5); // never let GW mesh render above ground
+  });
+  const mat = new THREE.MeshLambertMaterial({ color:0x1a5c9a, transparent:true, opacity:0.18, side:THREE.DoubleSide, depthWrite:false, clippingPlanes:csPlanes });
+  const m = new THREE.Mesh(geo,mat);
+  m.renderOrder = 3;
+  return m;
+}
+function buildSeaMesh() {
+  const geo = new THREE.PlaneGeometry(80000,70000);
+  geo.rotateX(-Math.PI/2);
+  const mat = new THREE.MeshLambertMaterial({ color:0x08152a, transparent:true, opacity:0.55, side:THREE.DoubleSide, depthWrite:false });
+  const m = new THREE.Mesh(geo,mat);
+  m.renderOrder = 1; // render behind ground and GW meshes
+  m.position.y = elevY(-2); // sit 2 ft below sea level so it clears 0-elevation coastlines
+  return m;
+}
+function buildBoringPoints() {
+  const positions=[], colors=[];
+  for (const cell of gridData) {
+    // confidence field is in static data; 'none' means no borings within radius
+    if (!cell.is_land || !cell.confidence || cell.confidence === 'none') continue;
+    const [x,,z] = toXYZ(cell.lat, cell.lon, 0);
+    const bY = elevY(bedrockElev(cell));
+    positions.push(x, bY+80, z);
+    const t = Math.min(1, cell.n_observations/15);
+    colors.push(0, 0.3+t*0.7, 0.3+t*0.5);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',    new THREE.Float32BufferAttribute(colors,3));
+  const mat = new THREE.PointsMaterial({ size:120, vertexColors:true, transparent:true, opacity:0.7, sizeAttenuation:true });
+  return new THREE.Points(geo,mat);
+}
+
+function addBoroughLabels() {
+  const boroughs = [
+    {name:'MANHATTAN',lat:40.7831,lng:-73.9712},{name:'BROOKLYN',lat:40.6501,lng:-73.9496},
+    {name:'QUEENS',lat:40.7282,lng:-73.7949},{name:'THE BRONX',lat:40.8448,lng:-73.8648},
+    {name:'STATEN ISLAND',lat:40.5795,lng:-74.1502},
+  ];
+  for (const b of boroughs) {
+    const el = document.createElement('div');
+    el.style.cssText = 'color:#252535;font-size:10px;font-weight:700;letter-spacing:2.5px;font-family:system-ui;pointer-events:none;text-shadow:0 1px 6px #050810';
+    el.textContent = b.name;
+    const obj = new THREE.CSS2DObject(el);
+    const [x,,z] = toXYZ(b.lat,b.lng,20);
+    obj.position.set(x,60,z);
+    scene.add(obj);
+  }
+}
+
+function buildAll() {
+  if (bedrockMesh) scene.remove(bedrockMesh,groundMesh,gwMesh,seaMesh,boringPts);
+  bedrockMesh = buildBedrockMesh(); scene.add(bedrockMesh);
+  groundMesh  = buildGroundMesh();  scene.add(groundMesh);
+  gwMesh      = buildGWMesh();      scene.add(gwMesh);
+  seaMesh     = buildSeaMesh();     scene.add(seaMesh);
+  boringPts   = buildBoringPoints();scene.add(boringPts);
+  addBoroughLabels();
+}
+
+// ── Static grid data loading ───────────────────────────────────────────────
+function expandRow(arr) {
+  // Convert compact array → cell object using STATIC_FIELDS
+  const obj = {};
+  for (let i=0; i<STATIC_FIELDS.length; i++) obj[STATIC_FIELDS[i]] = arr[i];
+  return obj;
+}
+
+function rebuildCellMap(rows) {
+  gridData = rows;
+  let maxGX=-Infinity, maxGY=-Infinity;
+  minGX=Infinity; minGY=Infinity;
+  for (const d of rows) {
+    const gx = Math.round((d.lon - LNG0) / STEP);
+    const gy = Math.round((d.lat - LAT0) / STEP);
+    d._gx = gx; d._gy = gy;
+    if (gx<minGX) minGX=gx; if (gx>maxGX) maxGX=gx;
+    if (gy<minGY) minGY=gy; if (gy>maxGY) maxGY=gy;
+    cellMap.set(gx+'_'+gy, d);
+  }
+  numX = maxGX - minGX + 1;
+  numY = maxGY - minGY + 1;
+}
+
+async function loadData() {
+  const CACHE_KEY = 'nyc_grid_v21', CACHE_TTL = 86400000;
+  let rows = null;
+
+  function setProgress(p) {
+    document.getElementById('lbf').style.width = Math.round(p*100)+'%';
+  }
+
+  // Try localStorage cache
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      const {ts, data} = JSON.parse(cached);
+      if (Date.now() - ts < CACHE_TTL) { rows = data; document.getElementById('lstat').textContent = 'Loading from cache…'; setProgress(0.9); }
+    }
+  } catch(e) {}
+
+  if (!rows) {
+    document.getElementById('lstat').textContent = 'Downloading geological model…';
+    try {
+      const r = await fetch(STATIC_GRID_URL);
+      if (!r.ok) throw new Error(r.status);
+      document.getElementById('lstat').textContent = 'Parsing grid data…';
+      setProgress(0.5);
+      const payload = await r.json();
+      rows = payload.rows.map(expandRow);
+      setProgress(0.8);
+      // Cache
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ts:Date.now(), data:rows})); } catch(e) {}
+    } catch(e) {
+      // Fallback: paginated fetch
+      document.getElementById('lstat').textContent = 'Falling back to paginated load…';
+      rows = await loadDataPaginated();
+    }
+  }
+
+  document.getElementById('lstat').textContent = 'Building 3D surfaces…';
+  rebuildCellMap(rows);
+  setProgress(0.95);
+  await new Promise(r => setTimeout(r, 40));
+  buildAll();
+  updateCoverageBadges();
+  setProgress(1.0);
+
+  // Restore URL state
+  restoreURLState();
+
+  document.getElementById('loading').style.opacity = '0';
+  setTimeout(() => { document.getElementById('loading').style.display = 'none'; }, 650);
+  document.getElementById('ctrl-panel').style.display = 'block';
+  document.getElementById('hint').style.display = 'block';
+  document.getElementById('search-bar').style.display = 'block';
+  document.getElementById('back-link').href = 'https://buildnyc.ai/app';
+  document.getElementById('lcnt').textContent = rows.length.toLocaleString() + ' cells loaded';
+}
+
+// Fallback paginated loader (legacy)
+async function loadDataPaginated() {
+  const COLS = 'id,grid_x,grid_y,latitude,longitude,ground_elevation_ft,gw_elevation_ft,pred_bedrock_depth_ft,pred_fill_depth_ft,pred_groundwater_depth_ft,surficial_geology_code,is_land,n_observations,pred_dominant_soil_class,obstruction_density,obstruction_depth_ft,liquefaction_susceptibility,avg_spt_n_shallow,dominant_nyc_class,dominant_pile_type,max_bearing_capacity_psf,boring_confidence';
+  const PAGE = 1000, TOTAL = 38925, PAGES = Math.ceil(TOTAL/PAGE);
+  const all = [];
+  const fetchPage = async (i) => {
+    for (let attempt=0; attempt<3; attempt++) {
+      try {
+        const r = await fetch(`${SB}/rest/v1/geotech_grid?select=${COLS}&order=id&limit=${PAGE}&offset=${i*PAGE}`, {headers:HDR});
+        if (!r.ok) throw new Error(r.status);
+        const page = await r.json();
+        return page.map(d => ({
+          id:d.id, lat:+d.latitude, lon:+d.longitude,
+          is_land:d.is_land?1:0,
+          elev:d.ground_elevation_ft,
+          bedrock_depth:d.pred_bedrock_depth_ft,
+          gw_pred_depth:d.pred_groundwater_depth_ft,
+          gw_elev:d.gw_elevation_ft,
+          soil_cls:d.pred_dominant_soil_class,
+          obs_den:d.obstruction_density, obs_dep:d.obstruction_depth_ft,
+          spt_n:d.avg_spt_n_shallow, nyc_cls:d.dominant_nyc_class,
+          bearing:d.max_bearing_capacity_psf, pile:d.dominant_pile_type,
+          confidence:d.boring_confidence, geo_code:d.surficial_geology_code,
+          n_observations:d.n_observations,
+          fill_depth:d.pred_fill_depth_ft,
+          liquefaction_susceptibility:d.liquefaction_susceptibility,
+        }));
+      } catch(e) { await new Promise(r=>setTimeout(r,300*2**attempt)); }
+    }
+    return [];
+  };
+  const CONC = 8;
+  for (let start=0; start<PAGES; start+=CONC) {
+    const batch = [];
+    for (let i=start; i<Math.min(start+CONC,PAGES); i++) batch.push(fetchPage(i));
+    const results = await Promise.all(batch);
+    for (const rows of results) all.push(...rows);
+    document.getElementById('lbf').style.width = Math.round(all.length/TOTAL*80)+'%';
+  }
+  return all;
+}
+
+function updateCoverageBadges() {
+  if (!gridData) return;
+  const land = gridData.filter(c=>c.is_land);
+  const total = land.length || 1;
+  const sptFilled  = land.filter(c=>c.spt_n   != null).length;
+  const nycFilled  = land.filter(c=>c.nyc_cls  != null).length;
+  const pileFilled = land.filter(c=>c.pile     != null).length;
+  document.getElementById('spt-cov').textContent  = Math.round(sptFilled/total*100)+'%';
+  document.getElementById('nyc-cov').textContent  = Math.round(nycFilled/total*100)+'%';
+  document.getElementById('pile-cov').textContent = Math.round(pileFilled/total*100)+'%';
+}
+
+// ── URL permalink state ─────────────────────────────────────────────────────
+function saveURLState() {
+  const hash = `#mode=${currentMode}&lat=${camera.position.x.toFixed(0)},${camera.position.y.toFixed(0)},${camera.position.z.toFixed(0)}`;
+  history.replaceState(null, '', hash);
+}
+
+function restoreURLState() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const params = Object.fromEntries(h.split('&').map(p=>p.split('=')));
+  if (params.mode) {
+    const btn = [...document.querySelectorAll('.mode-row button')].find(b=>b.getAttribute('onclick')?.includes(`'${params.mode}'`));
+    if (btn) setMode(params.mode, btn);
+  }
+  if (params.lat) {
+    const [x,y,z] = params.lat.split(',').map(Number);
+    if (!isNaN(x)) { camera.position.set(x,y,z); controls.update(); }
+  }
+}
+
+window.shareLocation = function() {
+  saveURLState();
+  const url = location.href;
+  if (navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
+  const toast = document.getElementById('share-toast');
+  toast.style.display='block';
+  clearTimeout(window._shareTimer);
+  window._shareTimer = setTimeout(()=>{ toast.style.display='none'; }, 2500);
+};
+
+// ── Controls ───────────────────────────────────────────────────────────────
+window.setMode = function(mode, btn) {
+  const sparseWarnings = {
+    soil:        'Soil Type: classified from 112,088 boring logs.',
+    obstruction: 'Obstruction: derived from boulder/debris keywords in boring logs.',
+    spt:         'SPT N-value: average of shallow (0–20 ft) measurements from boring logs.',
+    nyc:         'NYC Building Code Class: §1804 soil class weighted by layer thickness.',
+    pile:        'Pile Type: most common foundation recommendation from geotechnical reports.',
+  };
+  const toast = document.getElementById('sparse-toast');
+  if (sparseWarnings[mode]) {
+    toast.textContent = '▪ ' + sparseWarnings[mode];
+    toast.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(()=>{ toast.style.display='none'; }, 4500);
+  } else {
+    toast.style.display = 'none';
+  }
+
+  currentMode = mode;
+  document.querySelectorAll('.mode-row button').forEach(b=>{
+    b.classList.remove('on');
+    b.setAttribute('aria-pressed','false');
+  });
+  btn.classList.add('on');
+  btn.setAttribute('aria-pressed','true');
+
+  const legends = ['grad','soil','obstr','liq','spt','nyc','pile'];
+  legends.forEach(id => document.getElementById('legend-'+id).style.display='none');
+
+  const legendMap = {
+    bedrock:'grad', gw:'grad', fill:'grad',
+    soil:'soil', obstruction:'obstr', liquefaction:'liq',
+    spt:'spt', nyc:'nyc', pile:'pile'
+  };
+  const legendId = 'legend-' + (legendMap[mode]||'grad');
+  document.getElementById(legendId).style.display = '';
+
+  const gradLegends = {
+    bedrock: {grad:'linear-gradient(to right,#0d1428,#1a3a5c,#7a5c14,#4a7c59,#8a9a8a,#e0e4e0)',label:'Bedrock Elevation (AMSL)',min:'−120 ft',max:'+450 ft'},
+    gw:      {grad:'linear-gradient(to right,#080e1e,#0c3c6e,#1a5c9a,#1e90d0,#3caed8)',label:'Groundwater Elevation (AMSL)',min:'−30 ft',max:'+70 ft'},
+    fill:    {grad:'linear-gradient(to right,#281408,#5a3a10,#8c671a,#7a481c,#4b2a0e)',label:'Fill Layer Thickness',min:'0 ft',max:'45+ ft'},
+  };
+  const l = gradLegends[mode];
+  if (l) {
+    document.getElementById('lgrad').style.background = l.grad;
+    document.getElementById('llabel').textContent = l.label;
+    document.getElementById('lmin').textContent = l.min;
+    document.getElementById('lmax').textContent = l.max;
+  }
+
+  if (!bedrockMesh) return;
+  const col = bedrockMesh.geometry.attributes.color.array;
+  for (let gy=0;gy<numY;gy++) for (let gx=0;gx<numX;gx++) {
+    const i = gy*numX+gx;
+    const cell = cellMap.get((gx+minGX)+'_'+(gy+minGY));
+    const [r,g,b] = getColor(cell);
+    col[i*3]=r/255; col[i*3+1]=g/255; col[i*3+2]=b/255;
+  }
+  bedrockMesh.geometry.attributes.color.needsUpdate = true;
+  saveURLState();
+};
+
+window.setExag = function(v) {
+  VERT_EXAG = v;
+  document.getElementById('exag-v').textContent = v+'×';
+  document.getElementById('vert-hud').textContent = v+'×';
+  if (!gridData) return;
+  rebuildY();
+};
+
+function rebuildY() {
+  function updateMesh(mesh, elevFn) {
+    if (!mesh) return;
+    const pos = mesh.geometry.attributes.position.array;
+    for (let gy=0;gy<numY;gy++) for (let gx=0;gx<numX;gx++) {
+      const idx = gy*numX+gx;
+      const cell = cellMap.get((gx+minGX)+'_'+(gy+minGY));
+      pos[idx*3+1] = elevY(cell ? (elevFn(cell)??0) : 0);
+    }
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  }
+  updateMesh(bedrockMesh, bedrockElev);
+  updateMesh(groundMesh,  c => c.is_land ? (c.elev ?? 0) : -60);
+  updateMesh(gwMesh,      c => c.is_land ? Math.min(gwElev(c), (c.elev??0)-0.5) : -60);
+  if (boringPts) { scene.remove(boringPts); boringPts=buildBoringPoints(); scene.add(boringPts); }
+}
+
+window.toggleLayer = function(layer, on) {
+  const m = {ground:groundMesh, gw:gwMesh, borings:boringPts, sea:seaMesh};
+  if (m[layer]) m[layer].visible = on;
+};
+
+// ── Building footprints ─────────────────────────────────────────────────────
+let _buildingGroup = null;
+let _buildingsOn = false;
+let _buildingFetchCenter = null;
+
+function _nearestCellElev(lat, lon) {
+  if (!gridData) return 0;
+  let best=null, bestD=Infinity;
+  for (const c of gridData) {
+    if (Math.abs(c.lat-lat)>0.005 || Math.abs(c.lon-lon)>0.006) continue;
+    const d=(c.lat-lat)**2+(c.lon-lon)**2;
+    if(d<bestD){bestD=d;best=c;}
+  }
+  return best?.elev ?? 0;
+}
+
+async function _loadBuildings(lat, lon) {
+  const pad = 0.009; // ~1 km radius
+  const url = `https://data.cityofnewyork.us/resource/qb5r-6dgf.geojson?$where=within_box(the_geom,${lat-pad},${lon-pad},${lat+pad},${lon+pad})&$limit=400`;
+  const toast = document.getElementById('sparse-toast');
+  toast.textContent = '▪ Loading building footprints…';
+  toast.style.display = 'block';
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(resp.status);
+    const gj = await resp.json();
+    _renderBuildings(gj.features || []);
+    _buildingFetchCenter = {lat, lon};
+    toast.textContent = `▪ ${(gj.features||[]).length} buildings loaded`;
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(()=>{ toast.style.display='none'; }, 3000);
+  } catch(e) {
+    toast.textContent = '▪ Building data unavailable: ' + e.message;
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(()=>{ toast.style.display='none'; }, 4000);
+  }
+}
+
+function _renderBuildings(features) {
+  if (_buildingGroup) { scene.remove(_buildingGroup); _buildingGroup = null; }
+  _buildingGroup = new THREE.Group();
+
+  const solidMat = new THREE.MeshLambertMaterial({color:0x1e2d4a, transparent:true, opacity:0.75});
+  const edgeMat  = new THREE.LineBasicMaterial({color:0x3a5a8a, transparent:true, opacity:0.6});
+
+  for (const f of features) {
+    if (!f.geometry) continue;
+    let rings = f.geometry.type === 'Polygon' ? f.geometry.coordinates :
+                f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map(p=>p[0]) : null;
+    if (!rings) continue;
+    const coords = rings[0]; // exterior ring
+    if (!coords || coords.length < 3) continue;
+
+    // Bounding box centroid
+    let minLa=Infinity,maxLa=-Infinity,minLo=Infinity,maxLo=-Infinity;
+    for (const [lo,la] of coords) {
+      minLa=Math.min(minLa,la); maxLa=Math.max(maxLa,la);
+      minLo=Math.min(minLo,lo); maxLo=Math.max(maxLo,lo);
+    }
+    const cLat=(minLa+maxLa)/2, cLon=(minLo+maxLo)/2;
+    const props = f.properties || {};
+    const roofFt   = parseFloat(props.heightroof) || 20;
+    const groundFt = parseFloat(props.groundelev) || _nearestCellElev(cLat, cLon);
+    const heightFt = Math.max(8, roofFt - groundFt);
+
+    // Scene dimensions
+    const [cx,,cz] = toXYZ(cLat, cLon, groundFt);
+    const baseY   = elevY(groundFt);
+    const heightY = heightFt * 0.3048 * VERT_EXAG;
+    const wX = Math.max(5, (maxLo-minLo)*COS_LAT*MPD);
+    const wZ = Math.max(5, (maxLa-minLa)*MPD);
+
+    const geo = new THREE.BoxGeometry(wX, heightY, wZ);
+    const mesh = new THREE.Mesh(geo, solidMat);
+    mesh.position.set(cx, baseY + heightY/2, cz);
+    mesh.castShadow = true;
+    _buildingGroup.add(mesh);
+
+    const edges = new THREE.EdgesGeometry(geo);
+    const line  = new THREE.LineSegments(edges, edgeMat);
+    line.position.copy(mesh.position);
+    _buildingGroup.add(line);
+  }
+  scene.add(_buildingGroup);
+}
+
+window.toggleBuildings = function(on) {
+  _buildingsOn = on;
+  if (!on) {
+    if (_buildingGroup) { scene.remove(_buildingGroup); _buildingGroup = null; }
+    return;
+  }
+  // Fetch around current camera target
+  const tgt = controls.target;
+  // Convert scene coords back to lat/lon (approximate)
+  const lat = REF_LAT + (-tgt.z / MPD);
+  const lon = REF_LNG + (tgt.x / (COS_LAT * MPD));
+  _loadBuildings(lat, lon);
+};
+
+window.setOpacity = function(layer, v) {
+  const m = {ground:groundMesh, gw:gwMesh};
+  if (m[layer]) m[layer].material.opacity = v;
+  const label = {ground:'op-ground-v', gw:'op-gw-v'};
+  document.getElementById(label[layer]).textContent = Math.round(v*100)+'%';
+};
+
+window.toggleColorblind = function() {
+  colorblindMode = !colorblindMode;
+  const btn = document.getElementById('btn-cb');
+  btn.style.color = colorblindMode ? '#00e5a0' : '#4a4a64';
+  btn.style.borderColor = colorblindMode ? 'rgba(0,229,160,.3)' : '#131320';
+  btn.setAttribute('aria-pressed', colorblindMode);
+  if (!bedrockMesh) return;
+  const col = bedrockMesh.geometry.attributes.color.array;
+  for (let gy=0;gy<numY;gy++) for (let gx=0;gx<numX;gx++) {
+    const i=gy*numX+gx;
+    const cell=cellMap.get((gx+minGX)+'_'+(gy+minGY));
+    const [r,g,b]=getColor(cell);
+    col[i*3]=r/255; col[i*3+1]=g/255; col[i*3+2]=b/255;
+  }
+  bedrockMesh.geometry.attributes.color.needsUpdate = true;
+};
+
+function cbBedrockColor(e) {
+  if (e==null) return [20,20,30];
+  const t = Math.min(1,Math.max(0,(e+120)/570));
+  const stops = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+  const si=Math.min(3,Math.floor(t*4)), tf=(t*4)-si;
+  const [r1,g1,b1]=stops[si],[r2,g2,b2]=stops[si+1]||stops[si];
+  return [Math.round(r1+tf*(r2-r1)),Math.round(g1+tf*(g2-g1)),Math.round(b1+tf*(b2-b1))];
+}
+function cbLiqColor(s) {
+  if (s==null) return [20,20,30];
+  const t=Math.min(1,Math.max(0,+s));
+  const stops=[[0,80,200],[80,160,220],[220,220,220],[240,160,40],[200,60,0]];
+  const si=Math.min(3,Math.floor(t*4)),tf=(t*4)-si;
+  const [r1,g1,b1]=stops[si],[r2,g2,b2]=stops[si+1]||stops[si];
+  return [Math.round(r1+tf*(r2-r1)),Math.round(g1+tf*(g2-g1)),Math.round(b1+tf*(b2-b1))];
+}
+
+// ── Cross section ──────────────────────────────────────────────────────────
+window.setCS = function(mode, btn) {
+  document.querySelectorAll('#ctrl-panel .mode-row button').forEach(b=>{ if(b.id&&b.id.startsWith('xs-')) b.classList.remove('on'); });
+  btn.classList.add('on');
+  csMode = mode;
+  document.getElementById('xs-row').style.display = mode==='off' ? 'none' : 'flex';
+  csPlanes.length = 0;
+  if (mode!=='off') {
+    csPlanes.push(new THREE.Plane(new THREE.Vector3(mode==='ew'?1:0,0,mode==='ns'?1:0),0));
+    updateCS(+document.getElementById('xs-sl').value);
+  }
+  [bedrockMesh,groundMesh,gwMesh].forEach(m=>{ if(m) m.material.clippingPlanes=csPlanes.slice(); });
+};
+window.updateCS = function(v) {
+  document.getElementById('xs-v').textContent = v>0?'+'+v:v;
+  if (!csPlanes.length) return;
+  csPlanes[0].constant = -v*200;
+};
+
+// ── CSV Export ─────────────────────────────────────────────────────────────
+window.exportCSV = function() {
+  if (!gridData || !gridData.length) { alert('No data loaded yet.'); return; }
+  const cols = ['lat','lon','elev','bedrock_depth','gw_pred_depth','soil_cls','obs_den','spt_n','nyc_cls','bearing','pile','confidence'];
+  const header = cols.join(',');
+  const rows = gridData.filter(c=>c.is_land).map(c=>cols.map(k=>c[k]!=null?c[k]:'').join(','));
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent([header,...rows].join('\n'));
+  a.download = 'nyc_underground_grid.csv';
+  a.click();
+};
+
+window.exportCellCSV = function() {
+  if (!currentClickCell) return;
+  const c = currentClickCell;
+  const lines = [
+    'Field,Value',
+    `Latitude,${currentClickLat.toFixed(6)}`,
+    `Longitude,${currentClickLng.toFixed(6)}`,
+    `Ground elevation (ft AMSL),${c.elev??''}`,
+    `Bedrock depth (ft bgs),${c.bedrock_depth??''}`,
+    `GW depth (ft bgs),${c.gw_pred_depth??''}`,
+    `Surficial soil (USCS),${c.soil_cls??''}`,
+    `SPT N avg shallow,${c.spt_n??''}`,
+    `NYC BC class,${c.nyc_cls??''}`,
+    `Max bearing capacity (psf),${c.bearing??''}`,
+    `Dominant pile type,${c.pile??''}`,
+    `Obstruction density,${c.obs_den??''}`,
+    `Boring confidence,${c.confidence??''}`,
+  ];
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('\n'));
+  a.download = `nyc_cell_${currentClickLat.toFixed(4)}_${currentClickLng.toFixed(4)}.csv`;
+  a.click();
+};
+
+// ── AI Site Report ──────────────────────────────────────────────────────────
+window.requestAIReport = async function() {
+  if (!currentClickCell) return;
+  const c = currentClickCell;
+  const lat = currentClickLat, lng = currentClickLng;
+
+  const btn = document.getElementById('btn-ai-report');
+  btn.textContent = 'Generating…';
+  btn.classList.add('loading');
+
+  document.getElementById('ai-title').textContent = `Site Report: ${lat.toFixed(4)}°N ${Math.abs(lng).toFixed(4)}°W`;
+  document.getElementById('ai-sub').textContent = 'AI geotechnical assessment · powered by Claude';
+  document.getElementById('ai-body').innerHTML = '<div class="ai-loading">Analyzing subsurface conditions…</div>';
+  document.getElementById('ai-panel').style.display = 'block';
+
+  const bedrockDepth = c.bedrock_depth ? +c.bedrock_depth : null;
+  const gwDepth      = c.gw_pred_depth ? +c.gw_pred_depth : null;
+  const soilClass    = c.soil_cls || 'unknown';
+  const nycClass     = c.nyc_cls  || 'unknown';
+  const sptN         = c.spt_n    ? +c.spt_n : null;
+  const bearing      = c.bearing  ? +c.bearing : null;
+  const pile         = c.pile     || null;
+  const obstruct     = c.obs_den  ? (+c.obs_den*100).toFixed(0)+'%' : '–';
+  const geoCode      = c.geo_code || '–';
+  const confidence   = c.confidence || 'unknown';
+
+  const prompt = `You are a licensed geotechnical engineer in New York City. Based on the following subsurface data from a boring survey grid cell in NYC, provide a concise professional site assessment report.
+
+LOCATION: ${lat.toFixed(4)}°N, ${Math.abs(lng).toFixed(4)}°W
+
+SUBSURFACE DATA:
+- Ground elevation: ${c.elev ? (+c.elev).toFixed(1)+' ft AMSL' : '–'}
+- Bedrock depth: ${bedrockDepth ? bedrockDepth.toFixed(1)+' ft bgs' : '–'}
+- Groundwater depth: ${gwDepth ? gwDepth.toFixed(1)+' ft bgs' : '–'}
+- Surficial soil (USCS): ${soilClass}
+- NYC Building Code §1804 class: ${nycClass}
+- Avg SPT N-value (0–20 ft): ${sptN ? sptN.toFixed(1) : '–'}
+- Max bearing capacity: ${bearing ? bearing.toFixed(0)+' psf' : '–'}
+- Recommended pile type: ${pile || '–'}
+- Obstruction rate: ${obstruct}
+- Surficial geology: ${geoCode}
+- Data confidence: ${confidence}
+
+Write a 300–400 word professional geotechnical assessment covering:
+1. SUBSURFACE CONDITIONS — describe the soil profile, bedrock, and groundwater conditions
+2. FOUNDATION RECOMMENDATIONS — what foundation type is appropriate and why
+3. CONSTRUCTION CONSIDERATIONS — key challenges (dewatering, obstructions, fill, etc.)
+4. RISK FACTORS — liquefaction, settlement, bearing capacity concerns
+
+Be specific and technical. Use NYC Building Code references where relevant. Do not hedge excessively.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ANT,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-calls': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5',
+        max_tokens: 600,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!resp.ok) {
+      const body = await resp.text().catch(()=>'');
+      throw new Error(`API ${resp.status}: ${body.slice(0,120)}`);
+    }
+    const data = await resp.json();
+    const text = data.content?.[0]?.text || 'No response.';
+    document.getElementById('ai-body').textContent = text;
+  } catch(e) {
+    document.getElementById('ai-body').textContent = `Report generation failed: ${e.message}\n\nIf this is a CORS or key error, the API key may need to be updated in the viewer source.`;
+  } finally {
+    btn.textContent = 'AI Site Report';
+    btn.classList.remove('loading');
+  }
+};
+
+// ── Address Search ─────────────────────────────────────────────────────────
+let _searchPin = null;
+
+function dropSearchPin(lat, lng) {
+  if (_searchPin) { scene.remove(_searchPin); _searchPin = null; }
+  const cell = (() => {
+    if (!gridData) return null;
+    let best=null, bestD=Infinity;
+    const dlat=0.004, dlon=0.005;
+    for (const c of gridData) {
+      if (Math.abs(c.lat-lat)>dlat || Math.abs(c.lon-lng)>dlon) continue;
+      const d=(c.lat-lat)**2+(c.lon-lng)**2;
+      if(d<bestD){bestD=d;best=c;}
+    }
+    return best;
+  })();
+  const groundFt = cell?.elev ?? 0;
+  const [x,,z] = toXYZ(lat,lng,groundFt);
+  const baseY = elevY(groundFt);
+
+  const pinH = 800;
+  const group = new THREE.Group();
+
+  // Spike (cone)
+  const spikeGeo = new THREE.CylinderGeometry(0, 60, pinH*0.55, 8);
+  spikeGeo.translate(0, pinH*0.55/2, 0);
+  const spikeMesh = new THREE.Mesh(spikeGeo, new THREE.MeshLambertMaterial({color:0xff3355,emissive:0x661122}));
+  group.add(spikeMesh);
+
+  // Ball top
+  const ballGeo = new THREE.SphereGeometry(90, 14, 14);
+  ballGeo.translate(0, pinH*0.55+90, 0);
+  const ballMesh = new THREE.Mesh(ballGeo, new THREE.MeshLambertMaterial({color:0xff3355,emissive:0x881122}));
+  group.add(ballMesh);
+
+  // Vertical stem
+  const stemGeo = new THREE.CylinderGeometry(18,18, pinH*0.55, 6);
+  stemGeo.translate(0, pinH*0.55/2, 0);
+  const stemMesh = new THREE.Mesh(stemGeo, new THREE.MeshLambertMaterial({color:0xcc2244}));
+  group.add(stemMesh);
+
+  group.position.set(x, baseY, z);
+  scene.add(group);
+  _searchPin = group;
+}
+
+(function() {
+  let timer;
+  const inp = ()=>document.getElementById('search-input');
+  const res = ()=>document.getElementById('search-results');
+  const spin = ()=>document.getElementById('search-spinner');
+  const err = ()=>document.getElementById('search-error');
+
+  function flyTo(lat, lng) {
+    dropSearchPin(lat, lng);
+    if (_buildingsOn) _loadBuildings(lat, lng);
+    const [x,,z] = toXYZ(lat,lng,0);
+    const dur=1200, start=performance.now();
+    const from={x:camera.position.x,y:camera.position.y,z:camera.position.z};
+    const to={x:x+800,y:6000,z:z+4000};
+    const fromT={x:controls.target.x,y:controls.target.y,z:controls.target.z};
+    const toT={x,y:0,z};
+    function step(now) {
+      const t=Math.min(1,(now-start)/dur), e=t<0.5?2*t*t:-1+2*(2-t)*t;
+      camera.position.set(from.x+(to.x-from.x)*e,from.y+(to.y-from.y)*e,from.z+(to.z-from.z)*e);
+      controls.target.set(fromT.x+(toT.x-fromT.x)*e,fromT.y+(toT.y-fromT.y)*e,fromT.z+(toT.z-fromT.z)*e);
+      controls.update();
+      if(t<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = inp(); if(!input) return;
+    input.addEventListener('input', ()=>{
+      clearTimeout(timer);
+      const q=input.value.trim();
+      if(q.length<3){res().style.display='none';return;}
+      timer=setTimeout(async ()=>{
+        spin().style.display='inline'; err().style.display='none';
+        try {
+          const r=await fetch(`https://geosearch.planninglabs.nyc/v2/search?text=${encodeURIComponent(q)}&size=5`);
+          const data=await r.json();
+          const features=data.features||[];
+          res().innerHTML='';
+          if(!features.length){res().style.display='none';return;}
+          for(const f of features.slice(0,5)){
+            const p=f.properties, [lng,lat]=f.geometry.coordinates;
+            const div=document.createElement('div');
+            div.textContent=p.label||p.name||'Unknown';
+            div.onclick=()=>{flyTo(lat,lng);input.value=p.label||'';res().style.display='none';err().style.display='none';};
+            res().appendChild(div);
+          }
+          res().style.display='block';
+        } catch(e){err().textContent='Search unavailable';err().style.display='block';}
+        finally{spin().style.display='none';}
+      },350);
+    });
+    input.addEventListener('keydown',e=>{if(e.key==='Escape'){res().style.display='none';input.blur();}});
+    document.addEventListener('click',e=>{if(!e.target.closest('#search-bar'))res().style.display='none';});
+  });
+})();
+
+// ── Raycasting / tooltip ───────────────────────────────────────────────────
+const raycaster = new THREE.Raycaster();
+const mouse     = new THREE.Vector2(-9,-9);
+const tip       = document.getElementById('tip');
+let   lastCell  = null;
+
+const BEDROCK_GEO = {
+  'af':'Artificial Fill','al':'Alluvium','b':'Beach','bi':'Barrier Island',
+  'h2o':'Water','k':'Kame','km':'Kame Moraine','ld':'Lacustrine Delta',
+  'ls':'Lake Sand','lsc':'Lake Silt/Clay','og':'Outwash Gravel','pm':'Peat/Muck',
+  'r':'Bedrock at Surface','t':'Glacial Till','tm':'Terminal Moraine',
+};
+const ROCK_TYPE = {
+  'Om':'Manhattan Schist','Oi':'Inwood Marble','Oh':'Hartland Fm',
+  'Ow':'Walloomsac Fm','fg':'Fordham Gneiss','hg':'Hudson Highlands Gneiss',
+  'Q':'Quaternary','Cs':'Serpentinite',
+};
+const USCS_NAMES = {
+  SM:'Silty Sand',SP:'Poorly Graded Sand',SC:'Clayey Sand',SW:'Well-Graded Sand',
+  CL:'Lean Clay',ML:'Silt',GP:'Poorly Graded Gravel',GW:'Well-Graded Gravel',
+  GM:'Silty Gravel',GC:'Clayey Gravel',MH:'Elastic Silt',CH:'Fat Clay',
+  OL:'Organic Silt',OH:'Organic Clay',PT:'Peat',FILL:'Uncontrolled Fill',
+};
+
+function checkHover() {
+  if (!bedrockMesh) { tip.style.display='none'; return; }
+  raycaster.setFromCamera(mouse,camera);
+  const hits = raycaster.intersectObject(bedrockMesh);
+  if (!hits.length) { tip.style.display='none'; lastCell=null; return; }
+
+  const pt = hits[0].point;
+  const lat = REF_LAT - pt.z/MPD;
+  const lng = REF_LNG + pt.x/(COS_LAT*MPD);
+  const cell = cellFromLatLng(lat,lng);
+  if (!cell || cell===lastCell) { if(!cell) tip.style.display='none'; return; }
+  lastCell = cell;
+
+  const fmt = (v,u) => v!=null ? parseFloat(v).toFixed(1)+' '+u : '–';
+  const bElev  = bedrockElev(cell);
+  const _gwe   = gwElev(cell);
+  const gwStr  = cell.gw_elev!=null
+    ? fmt(cell.gw_elev,'ft AMSL')
+    : (cell.gw_pred_depth!=null ? fmt(_gwe,'ft AMSL')+' (pred)' : '–');
+  const gwDep  = (cell.elev!=null && _gwe!=null) ? (+cell.elev - _gwe).toFixed(1)+' ft bgs' : '–';
+  const bDep   = (cell.elev!=null && cell.bedrock_depth!=null) ? (+cell.bedrock_depth).toFixed(1)+' ft bgs' : '–';
+  const soil   = cell.soil_cls||'–';
+  const soilName = USCS_NAMES[soil] ? soil+' · '+USCS_NAMES[soil] : soil;
+  const geo    = BEDROCK_GEO[cell.geo_code]||cell.geo_code||'–';
+  const sptStr = cell.spt_n!=null ? (+cell.spt_n).toFixed(0)+' blows/ft' : '–';
+  const nycStr = cell.nyc_cls||'–';
+  const bearStr= cell.bearing!=null ? (+cell.bearing).toFixed(0)+' psf' : '–';
+  const pileStr= cell.pile||'–';
+  const obsStr = cell.obs_den!=null ? (cell.obs_den*100).toFixed(0)+'%' : '–';
+  const conf   = cell.confidence||'–';
+
+  tip.innerHTML =
+    `<div class="tt">${lat.toFixed(4)}°N, ${Math.abs(lng).toFixed(4)}°W</div>`
+    +row('Ground elevation', fmt(cell.elev,'ft'))
+    +row('Bedrock depth',    bDep)
+    +row('Bedrock elevation',fmt(bElev,'ft AMSL'))
+    +row('GW elevation',     gwStr)
+    +row('GW depth',         gwDep)
+    +'<div class="tsep"></div>'
+    +row('Surficial soil',   soilName)
+    +row('NYC BC class',     nycStr)
+    +row('Surficial geology',geo)
+    +'<div class="tsep"></div>'
+    +row('SPT N (shallow)',  sptStr)
+    +row('Max bearing cap',  bearStr)
+    +row('Pile type',        pileStr)
+    +row('Obstruction rate', obsStr)
+    +`<div class="td">Confidence: ${conf} · Click for boring logs</div>`;
+  tip.style.display='block';
+}
+
+function row(label,val) {
+  return `<div class="tf"><span class="tl">${label}</span><span class="tv">${val}</span></div>`;
+}
+
+// ── Boring log panel ───────────────────────────────────────────────────────
+const SOIL_COLORS_BP = {
+  SP:[210,175,80],SW:[200,165,65],SM:[185,148,55],'SP-SM':[195,160,68],
+  SC:[170,125,48],GP:[210,130,55],GW:[200,120,45],GM:[190,115,40],GC:[175,100,38],
+  ML:[140,155,80],MH:[120,138,68],CL:[175,88,65],CH:[155,72,55],'CL-ML':[160,98,70],
+  OL:[80,120,68],OH:[68,108,58],PT:[48,88,45],FILL:[120,118,110],
+};
+const CLASS_NAMES = {
+  '1a':'Sound Rock','1b':'Soft Rock','1c':'Intermediate Rock','1d':'Hardpan',
+  '2':'Dense Hardpan','3a':'Dense Granular','3b':'Compact Granular',
+  '4a':'Stiff Clay','4b':'Medium Clay','4c':'Soft Clay',
+  '5':'Silt','5a':'Dense Silt','5b':'Loose Silt','6':'Silt/Clay','7':'Fill',
+};
+const USCS_FULL = {
+  SM:'Silty Sand',SP:'Poorly Graded Sand',SC:'Clayey Sand',SW:'Well-Graded Sand',
+  CL:'Lean Clay',ML:'Silt',GP:'Poorly Graded Gravel',GW:'Well-Graded Gravel',
+  GM:'Silty Gravel',GC:'Clayey Gravel',MH:'Elastic Silt',CH:'Fat Clay',
+  OL:'Organic Silt',OH:'Organic Clay',PT:'Peat',FILL:'Uncontrolled Fill',
+};
+
+function soilSwatchRgb(uscs, classNum) {
+  const u=(uscs||'').toUpperCase().trim();
+  if (SOIL_COLORS_BP[u]) return SOIL_COLORS_BP[u];
+  const m = {'3a':SOIL_COLORS_BP.GW,'3b':SOIL_COLORS_BP.SP,'4a':SOIL_COLORS_BP.CL,
+    '4b':SOIL_COLORS_BP.CL,'4c':SOIL_COLORS_BP.CH,'5':SOIL_COLORS_BP.ML,
+    '5a':SOIL_COLORS_BP.ML,'5b':SOIL_COLORS_BP.ML,'6':SOIL_COLORS_BP.ML,
+    '7':SOIL_COLORS_BP.FILL,'1a':[160,160,175],'1b':[150,150,165],'1c':[140,140,155],'1d':[130,120,145]};
+  return m[String(classNum).toLowerCase()] || [55,60,80];
+}
+
+async function fetchBoringLogs(lat, lng) {
+  const pad = 0.003;
+  const url = `${SB}/rest/v1/geotech_observations`
+    +`?latitude=gte.${(lat-pad).toFixed(6)}&latitude=lte.${(lat+pad).toFixed(6)}`
+    +`&longitude=gte.${(lng-pad).toFixed(6)}&longitude=lte.${(lng+pad).toFixed(6)}`
+    +`&select=boring_id,firm_name,boring_date,total_depth_ft,ground_surface_elevation,`
+    +`bedrock_depth_ft,groundwater_depth_ft,soil_layers,source_table,bearing_capacity_psf,recommended_pile_type`
+    +`&source_table=eq.llm_extraction&order=boring_date.desc&limit=6`;
+  const r = await fetch(url, {headers:HDR});
+  if (!r.ok) return [];
+  return r.json();
+}
+
+function renderBoringLog(b) {
+  const layers = Array.isArray(b.soil_layers) ? b.soil_layers.filter(l=>l&&typeof l==='object') : [];
+  const date = b.boring_date ? b.boring_date.slice(0,10) : '–';
+  const firm = b.firm_name ? b.firm_name : '';
+  const gsev = b.ground_surface_elevation!=null ? `GSE ${(+b.ground_surface_elevation).toFixed(1)} ft` : '';
+  const bkStr = b.bedrock_depth_ft!=null ? ` · Rock@${(+b.bedrock_depth_ft).toFixed(0)}'` : '';
+  const gwStr = b.groundwater_depth_ft!=null ? ` · GW@${(+b.groundwater_depth_ft).toFixed(0)}'` : '';
+  const capStr= b.bearing_capacity_psf!=null ? ` · ${(+b.bearing_capacity_psf).toFixed(0)} psf` : '';
+  const pileStr=b.recommended_pile_type ? ` · ${b.recommended_pile_type}` : '';
+
+  // Max SPT for bar scaling
+  const maxSPT = Math.max(1, ...layers.map(l=>{
+    const n=l.spt_n; return (n!=null && !isNaN(+n)) ? Math.min(100,+n) : 0;
+  }));
+
+  const layerHtml = layers.slice(0,14).map(l => {
+    const uscs = (l.uscs_code||'').toUpperCase().trim();
+    const cls  = l.class_number != null ? String(l.class_number) : '';
+    const rgb  = soilSwatchRgb(uscs, cls);
+    const ds   = l.depth_start_ft, de = l.depth_end_ft;
+    const depth = (ds!=null && de!=null) ? `${(+ds).toFixed(0)}–${(+de).toFixed(0)}'` : '';
+    const thickness = (ds!=null && de!=null) ? Math.max(0, +de - +ds) : 2;
+    const swatchH = Math.max(8, Math.min(28, thickness * 3));
+    const desc  = l.soil_description ? l.soil_description.slice(0,50) + (l.soil_description.length>50?'…':'') : '';
+    const label = uscs
+      ? `<b style="color:#c0c0d0">${uscs}</b>${USCS_FULL[uscs]?' · <span style="color:#6b6b80">'+USCS_FULL[uscs]+'</span>':''}`
+      : (CLASS_NAMES[cls.toLowerCase()]||desc||'–');
+    const clsLabel = cls ? cls : '';
+
+    const n = l.spt_n;
+    const hasN = n!=null && !isNaN(+n);
+    const nVal = hasN ? Math.min(100,+n) : 0;
+    const barW = hasN ? Math.round((nVal/maxSPT)*60) : 0;
+    const sptRow = hasN
+      ? `<div class="bp-spt-row"><div class="bp-spt-bar" style="width:${barW}px"></div><span class="bp-spt-val">N=${nVal}</span></div>`
+      : '';
+
+    return `<div class="bp-log-bar-wrap">
+      <div class="bp-log-swatch" style="background:rgb(${rgb});height:${swatchH}px"></div>
+      <div style="flex:1">
+        <div style="display:flex;gap:4px;align-items:baseline">
+          <div class="bp-log-depth">${depth}</div>
+          <div class="bp-log-label">${label}</div>
+          <div class="bp-log-cls">${clsLabel}</div>
+        </div>
+        ${sptRow}
+      </div>
+    </div>`;
+  }).join('');
+
+  const more = layers.length>14 ? `<div style="color:#2a2a3e;font-size:9px;margin-top:2px">+${layers.length-14} more layers</div>` : '';
+
+  return `<div class="bp-boring">
+    <div class="bp-boring-id">${b.boring_id||'Unnamed Boring'}</div>
+    <div class="bp-boring-meta">${date}${firm?' · '+firm:''}<br>${gsev}${bkStr}${gwStr}${capStr}${pileStr}</div>
+    ${layerHtml}${more}
+  </div>`;
+}
+
+canvas.addEventListener('click', async e => {
+  const m2 = new THREE.Vector2((e.clientX/innerWidth)*2-1,(e.clientY/innerHeight)*-2+1);
+  const r2 = new THREE.Raycaster();
+  r2.setFromCamera(m2,camera);
+  const hits = r2.intersectObjects([bedrockMesh,groundMesh].filter(Boolean));
+  if (!hits.length) { document.getElementById('boring-panel').style.display='none'; return; }
+  const pt  = hits[0].point;
+  const lat = REF_LAT - pt.z/MPD;
+  const lng = REF_LNG + pt.x/(COS_LAT*MPD);
+  const cell = cellFromLatLng(lat,lng) || {};
+  currentClickCell = cell; currentClickLat=lat; currentClickLng=lng;
+
+  document.getElementById('bp-title').textContent = `${lat.toFixed(4)}°N ${Math.abs(lng).toFixed(4)}°W`;
+  document.getElementById('bp-meta').innerHTML = `<span style="color:#6b6b80">${cell.confidence||'–'}</span> confidence&nbsp;·&nbsp;SPT N: <span style="color:#ffd166">${cell.spt_n ? (+cell.spt_n).toFixed(0) : '–'}</span>&nbsp;·&nbsp;NYC class: <span style="color:#c0c0d0">${cell.nyc_cls||'–'}</span>`;
+  document.getElementById('bp-content').innerHTML = '<div class="bp-empty" style="color:#4a4a64">Loading borings…</div>';
+  document.getElementById('boring-panel').style.display = 'block';
+  document.getElementById('btn-ai-report').textContent = 'AI Site Report';
+  document.getElementById('btn-ai-report').classList.remove('loading');
+
+  const borings = await fetchBoringLogs(lat,lng);
+  if (!borings.length) {
+    document.getElementById('bp-content').innerHTML = '<div class="bp-empty">No boring logs within ~300m<br><span style="font-size:9px;color:#2a2a3e">Try a location in Manhattan or Brooklyn</span></div>';
+  } else {
+    document.getElementById('bp-meta').innerHTML =
+      `<span style="color:#6b6b80">${borings.length}</span> borings within ~300m&nbsp;·&nbsp;`
+      +`confidence: <span style="color:#c0c0d0">${cell.confidence||'–'}</span>&nbsp;·&nbsp;`
+      +`NYC class: <span style="color:#ffd166">${cell.nyc_cls||'–'}</span>`;
+    document.getElementById('bp-content').innerHTML = borings.map(renderBoringLog).join('');
+  }
+});
+
+// ── Keyboard shortcuts ─────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.target.tagName==='INPUT') return;
+  const modeKeys = {'1':'bedrock','2':'gw','3':'fill','4':'soil','5':'obstruction','6':'liquefaction','7':'spt','8':'nyc','9':'pile'};
+  if (modeKeys[e.key]) {
+    const m = modeKeys[e.key];
+    const btn = [...document.querySelectorAll('.mode-row button')].find(b=>b.getAttribute('onclick')?.includes(`'${m}'`));
+    if (btn) setMode(m,btn);
+    return;
+  }
+  if (e.key==='c'||e.key==='C') { toggleColorblind(); return; }
+  if (e.key==='s'||e.key==='S') { shareLocation(); return; }
+  if (e.key==='Escape') {
+    document.getElementById('boring-panel').style.display='none';
+    document.getElementById('ai-panel').style.display='none';
+    document.getElementById('search-results').style.display='none';
+  }
+});
+
+window.addEventListener('mousemove', e => {
+  mouse.x = (e.clientX/innerWidth)*2-1;
+  mouse.y = (e.clientY/innerHeight)*-2+1;
+  tip.style.left=(e.clientX+16)+'px';
+  tip.style.top=(e.clientY-12)+'px';
+});
+
+// ── Resize ─────────────────────────────────────────────────────────────────
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  labelRenderer.setSize(innerWidth,innerHeight);
+});
+
+// ── Render loop ─────────────────────────────────────────────────────────────
+let frameCount=0;
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  if (frameCount++%3===0) checkHover();
+  renderer.render(scene,camera);
+  labelRenderer.render(scene,camera);
+}
+
+// ── Infrastructure layers ──────────────────────────────────────────────────
+const ROUTE_COLOR = {
+  '1':'#EE352E','2':'#EE352E','3':'#EE352E','4':'#00933C','5':'#00933C','6':'#00933C',
+  '7':'#B933AD','A':'#0039A6','C':'#0039A6','E':'#0039A6',
+  'B':'#FF6319','D':'#FF6319','F':'#FF6319','M':'#FF6319','G':'#6CBE45',
+  'J':'#996633','Z':'#996633','L':'#A7A9AC','N':'#FCCC0A','Q':'#FCCC0A','R':'#FCCC0A','W':'#FCCC0A',
+  'S':'#808183','SI':'#2660A4',
+};
+
+const infraState = {};
+function groundElevAt(lat,lng) { const c=cellFromLatLng(lat,lng); return c?(c.elev??0):0; }
+
+async function loadSubway() {
+  const rows = await rpc('get_subway_lines_3d');
+  if (!rows?.length) return;
+  const byColor = {};
+  for (const row of rows) {
+    const route = row.shape_id.split('..')[0].split('.')[0];
+    const color = ROUTE_COLOR[route]||'#888888';
+    if (!byColor[color]) byColor[color]=[];
+    const coords=row.coordinates;
+    if (!Array.isArray(coords)||coords.length<2) continue;
+    const pts=[];
+    for (const [lng,lat] of coords) {
+      const gndFt=groundElevAt(lat,lng);
+      const [x,,z]=toXYZ(lat,lng,gndFt-20);
+      pts.push(new THREE.Vector3(x,elevY(gndFt-20),z));
+    }
+    if (pts.length<2) continue;
+    try {
+      const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.min(pts.length*3,300),90,5,false);
+      byColor[color].push(geo);
+    } catch(e){}
+  }
+  const group=new THREE.Group();
+  for (const [hex,geos] of Object.entries(byColor)) {
+    if (!geos.length) continue;
+    const merged=THREE.BufferGeometryUtils.mergeBufferGeometries(geos,false);
+    if (!merged) continue;
+    const mat=new THREE.MeshLambertMaterial({color:new THREE.Color(hex),emissive:new THREE.Color(hex).multiplyScalar(0.25)});
+    group.add(new THREE.Mesh(merged,mat));
+    geos.forEach(g=>g.dispose());
+  }
+  group.visible=false; scene.add(group);
+  infraState.subway={mesh:group,loaded:true};
+}
+
+async function loadStations() {
+  const rows=await api('geo_mta_stations','stop_name,lines,latitude,longitude&location_type=eq.0');
+  if (!rows?.length) return;
+  const geo=new THREE.CylinderGeometry(60,60,80,6);
+  const mat=new THREE.MeshLambertMaterial({color:0xd0d8e8,emissive:0x202840});
+  const mesh=new THREE.InstancedMesh(geo,mat,rows.length);
+  const dummy=new THREE.Object3D();
+  rows.forEach((s,i)=>{
+    const lat=+s.latitude,lng=+s.longitude;
+    const [x,,z]=toXYZ(lat,lng,groundElevAt(lat,lng)-20);
+    dummy.position.set(x,elevY(groundElevAt(lat,lng)-20),z);
+    dummy.updateMatrix(); mesh.setMatrixAt(i,dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate=true; mesh.visible=false; scene.add(mesh);
+  infraState.stations={mesh,loaded:true};
+}
+
+async function loadGWWells() {
+  const rows=await api('geotech_groundwater_wells','station_name,altitude_ft,latitude,longitude');
+  if (!rows?.length) return;
+  const positions=[],colors=[];
+  for (const w of rows) {
+    const lat=+w.latitude,lng=+w.longitude,gndFt=groundElevAt(lat,lng);
+    const [x,,z]=toXYZ(lat,lng,gndFt);
+    positions.push(x,elevY(gndFt),z,x,elevY(gndFt-40),z);
+    colors.push(0.1,0.5,0.9,0.1,0.5,0.9);
+  }
+  const lGeo=new THREE.BufferGeometry();
+  lGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  lGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const lines=new THREE.LineSegments(lGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.8}));
+  const sGeo=new THREE.SphereGeometry(55,8,8);
+  const sMat=new THREE.MeshLambertMaterial({color:0x1a90e0,emissive:0x082040});
+  const inst=new THREE.InstancedMesh(sGeo,sMat,rows.length);
+  const dummy=new THREE.Object3D();
+  rows.forEach((w,i)=>{
+    const lat=+w.latitude,lng=+w.longitude,gndFt=groundElevAt(lat,lng);
+    const [x,,z]=toXYZ(lat,lng,gndFt+5);
+    dummy.position.set(x,elevY(gndFt+5),z); dummy.updateMatrix(); inst.setMatrixAt(i,dummy.matrix);
+  });
+  inst.instanceMatrix.needsUpdate=true;
+  const group=new THREE.Group(); group.add(lines,inst); group.visible=false; scene.add(group);
+  infraState.gwwells={mesh:group,loaded:true};
+}
+
+async function loadContamination() {
+  const rows=await rpc('get_contamination_points_3d');
+  if (!rows?.length) return;
+  const open=rows.filter(r=>!r.close_date),closed=rows.filter(r=>r.close_date);
+  function makeDots(set,color,radius) {
+    const geo=new THREE.SphereGeometry(radius,6,6);
+    const mat=new THREE.MeshLambertMaterial({color,emissive:new THREE.Color(color).multiplyScalar(0.3)});
+    const inst=new THREE.InstancedMesh(geo,mat,set.length);
+    const dummy=new THREE.Object3D();
+    set.forEach((s,i)=>{
+      const gndFt=groundElevAt(s.lat,s.lng);
+      const [x,,z]=toXYZ(s.lat,s.lng,gndFt+10);
+      dummy.position.set(x,elevY(gndFt+10),z); dummy.updateMatrix(); inst.setMatrixAt(i,dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate=true; return inst;
+  }
+  const group=new THREE.Group();
+  if(open.length) group.add(makeDots(open,0xe63946,80));
+  if(closed.length) group.add(makeDots(closed,0x664444,50));
+  group.visible=false; scene.add(group);
+  infraState.contamination={mesh:group,loaded:true};
+}
+
+async function loadOutfalls() {
+  const rows=await api('geotech_dep_outfalls','latitude,longitude,outfall_size,treatment_type');
+  if (!rows?.length) return;
+  const geo=new THREE.ConeGeometry(70,120,6); geo.rotateX(Math.PI);
+  const mat=new THREE.MeshLambertMaterial({color:0xff8c00,emissive:0x301800});
+  const inst=new THREE.InstancedMesh(geo,mat,rows.length);
+  const dummy=new THREE.Object3D();
+  rows.forEach((o,i)=>{
+    const lat=+o.latitude,lng=+o.longitude,gndFt=groundElevAt(lat,lng);
+    const [x,,z]=toXYZ(lat,lng,gndFt+20);
+    dummy.position.set(x,elevY(gndFt+20),z); dummy.updateMatrix(); inst.setMatrixAt(i,dummy.matrix);
+  });
+  inst.instanceMatrix.needsUpdate=true; inst.visible=false; scene.add(inst);
+  infraState.outfalls={mesh:inst,loaded:true};
+}
+
+async function loadGI() {
+  const rows=await api('dep_gi_practices','latitude,longitude,asset_type,sewer_type&status=eq.Constructed');
+  if (!rows?.length) return;
+  const geo=new THREE.CylinderGeometry(0,80,100,5);
+  const mat=new THREE.MeshLambertMaterial({color:0x4caf50,emissive:0x0a1a0a});
+  const inst=new THREE.InstancedMesh(geo,mat,rows.length);
+  const dummy=new THREE.Object3D();
+  rows.forEach((g,i)=>{
+    const lat=+g.latitude,lng=+g.longitude,gndFt=groundElevAt(lat,lng);
+    const [x,,z]=toXYZ(lat,lng,gndFt+15);
+    dummy.position.set(x,elevY(gndFt+15),z); dummy.updateMatrix(); inst.setMatrixAt(i,dummy.matrix);
+  });
+  inst.instanceMatrix.needsUpdate=true; inst.visible=false; scene.add(inst);
+  infraState.gi={mesh:inst,loaded:true};
+}
+
+const LOADERS = {subway:loadSubway,stations:loadStations,gwwells:loadGWWells,contamination:loadContamination,outfalls:loadOutfalls,gi:loadGI};
+window.toggleInfra = async function(name,on) {
+  if (on && !infraState[name]) {
+    const btn=document.getElementById('tog-'+name);
+    if(btn) btn.disabled=true;
+    await LOADERS[name]();
+    if(btn) btn.disabled=false;
+  }
+  const s=infraState[name];
+  if(s?.mesh) s.mesh.visible=on;
+};
+
+async function api(table,select) {
+  const r=await fetch(`${SB}/rest/v1/${table}?select=${select}`,{headers:HDR});
+  return r.json();
+}
+async function rpc(fn,params={}) {
+  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{...HDR,'Content-Type':'application/json'},body:JSON.stringify(params)});
+  return r.json();
+}
+
+animate();
+loadData();
+</script>
+</body>
+</html>

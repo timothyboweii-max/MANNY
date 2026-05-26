@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Residential Intelligence — BuildNYC</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:       #07070e;
+  --sur:      #0d0d18;
+  --sur2:     #121220;
+  --sur3:     #181828;
+  --glass:    rgba(7,7,14,.96);
+  --text:     #dddde8;
+  --text2:    #7a7a96;
+  --text3:    #3e3e58;
+  --border:   #191928;
+  --border2:  #222238;
+  --accent:   #6366f1;
+  --accent2:  #818cf8;
+  --adim:     rgba(99,102,241,.1);
+  --aborder:  rgba(99,102,241,.22);
+  --red:      #f87171;
+  --redim:    rgba(248,113,113,.1);
+  --reborder: rgba(248,113,113,.22);
+  --amber:    #fbbf24;
+  --amdim:    rgba(251,191,36,.1);
+  --amborder: rgba(251,191,36,.2);
+  --green:    #34d399;
+  --gredim:   rgba(52,211,153,.1);
+  --greborder:rgba(52,211,153,.2);
+  --cyan:     #22d3ee;
+  --cyandim:  rgba(34,211,238,.1);
+  --cyanborder:rgba(34,211,238,.2);
+  --gold:     #f59e0b;
+  --golddim:  rgba(245,158,11,.1);
+  --goldborder:rgba(245,158,11,.2);
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'SF Mono', 'Fira Code', Consolas, monospace;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  grid-template-columns: 220px 1fr;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ TOP BAR */
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  z-index: 100;
+  padding: 0 16px 0 0;
+}
+.topbar-brand {
+  width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  flex-shrink: 0;
+}
+.brand-mark {
+  width: 26px; height: 26px;
+  background: linear-gradient(135deg, #6366f1 0%, #a78bfa 100%);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+  letter-spacing: -.5px; flex-shrink: 0;
+}
+.brand-text { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: .04em; text-transform: uppercase; }
+.brand-module { font-size: 10px; color: var(--text3); margin-top: 1px; letter-spacing: .02em; }
+
+.topbar-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  margin: 8px 12px;
+  background: var(--sur2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.topbar-search:focus-within { border-color: var(--aborder); box-shadow: 0 0 0 3px rgba(99,102,241,.06); }
+.search-icon { padding: 0 12px; color: var(--text3); font-size: 14px; flex-shrink: 0; pointer-events: none; }
+.topbar-input {
+  flex: 1;
+  background: none; border: none; outline: none;
+  font-size: 13px; font-family: var(--font);
+  color: var(--text); padding: 9px 0;
+}
+.topbar-input::placeholder { color: var(--text3); }
+.topbar-run {
+  padding: 0 16px; height: 100%;
+  background: var(--accent); border: none;
+  font-size: 12px; font-weight: 600; font-family: var(--font);
+  color: #fff; cursor: pointer; letter-spacing: .03em;
+  transition: background .15s; flex-shrink: 0;
+}
+.topbar-run:hover { background: var(--accent2); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topbar-btn {
+  padding: 6px 12px;
+  font-size: 11px; font-weight: 500;
+  color: var(--text2); background: var(--sur2);
+  border: 1px solid var(--border2); border-radius: 6px;
+  cursor: pointer; font-family: var(--font);
+  transition: all .15s; letter-spacing: .02em; position: relative;
+}
+.topbar-btn:hover { color: var(--text); background: var(--sur3); }
+.topbar-btn.primary { color: var(--accent2); border-color: var(--aborder); background: var(--adim); }
+.topbar-btn.primary:hover { background: rgba(99,102,241,.16); }
+.badge-count {
+  position: absolute; top: -5px; right: -5px;
+  background: var(--red); color: #fff;
+  font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 10px;
+  min-width: 16px; text-align: center;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ SIDEBAR */
+.sidebar {
+  border-right: 1px solid var(--border);
+  background: var(--sur);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-nav { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+.sidebar-label {
+  font-size: 9px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 8px; padding: 0 4px;
+}
+.nav-items { display: flex; flex-direction: column; gap: 1px; }
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 8px; border-radius: 6px;
+  font-size: 12px; color: var(--text2);
+  cursor: pointer; transition: all .1s;
+  user-select: none;
+}
+.nav-item:hover { background: var(--sur2); color: var(--text); }
+.nav-item.active { background: var(--adim); color: var(--accent2); }
+.nav-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.nav-dot.green  { background: var(--green); }
+.nav-dot.blue   { background: #60a5fa; }
+.nav-dot.amber  { background: var(--amber); }
+.nav-dot.purple { background: var(--accent2); }
+.nav-dot.red    { background: var(--red); }
+
+.sidebar-stats {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-stat-row { font-size: 10px; color: var(--text3); line-height: 1.8; font-family: var(--mono); }
+.sidebar-stat-val { color: var(--text2); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ MAIN */
+.main { overflow-y: auto; position: relative; background: var(--bg); }
+.main::-webkit-scrollbar { width: 4px; }
+.main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.view { display: none; height: 100%; }
+.view.active { display: flex; flex-direction: column; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ FILTER BAR */
+.filter-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sur);
+  flex-shrink: 0; flex-wrap: wrap;
+}
+.filter-select, .filter-input {
+  background: var(--sur2); border: 1px solid var(--border2);
+  color: var(--text2); font-family: var(--font); font-size: 11px;
+  padding: 5px 10px; border-radius: 6px; outline: none;
+  transition: border-color .15s;
+  cursor: pointer;
+}
+.filter-select:focus, .filter-input:focus { border-color: var(--aborder); color: var(--text); }
+.filter-input { cursor: text; min-width: 160px; }
+.filter-select option { background: var(--sur3); }
+.filter-label { font-size: 10px; color: var(--text3); letter-spacing: .06em; text-transform: uppercase; }
+.filter-sep { width: 1px; height: 18px; background: var(--border2); flex-shrink: 0; }
+.view-header {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 14px 20px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.view-title { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: -.01em; }
+.view-count { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+.view-sub { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ TABLE */
+.table-wrap { flex: 1; overflow-y: auto; }
+.table-wrap::-webkit-scrollbar { width: 4px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--border2); }
+
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  position: sticky; top: 0; z-index: 10;
+  text-align: left; padding: 8px 14px;
+  font-size: 9px; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text3); background: var(--sur);
+  border-bottom: 1px solid var(--border2);
+  white-space: nowrap; cursor: pointer;
+  user-select: none;
+}
+thead th:hover { color: var(--text2); }
+thead th.sorted { color: var(--accent2); }
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .08s;
+}
+tbody tr:hover { background: rgba(99,102,241,.04); }
+tbody tr.expanded { background: var(--sur); }
+tbody td {
+  padding: 9px 14px;
+  font-size: 12px; color: var(--text2);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+tbody td.addr { color: var(--text); font-weight: 500; font-size: 12px; }
+tbody td.mono { font-family: var(--mono); font-size: 11px; }
+
+/* Expand row */
+.expand-row td {
+  padding: 0;
+  background: var(--sur2);
+  border-bottom: 2px solid var(--border2);
+  cursor: default;
+}
+.expand-row:hover { background: var(--sur2) !important; }
+.expand-inner { padding: 16px 20px; }
+.expand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.expand-field { }
+.expand-field-label { font-size: 9px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+.expand-field-val { font-size: 12px; color: var(--text2); line-height: 1.4; }
+.expand-field-val.prominent { font-size: 13px; color: var(--text); font-weight: 600; }
+.expand-narrative {
+  font-size: 12px; color: var(--text2); line-height: 1.7;
+  padding: 10px 14px; background: var(--sur3); border-radius: 6px;
+  border-left: 3px solid var(--accent); margin-top: 8px;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ CHIPS / BADGES */
+.chip {
+  display: inline-flex; align-items: center;
+  padding: 2px 7px; border-radius: 4px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+  font-family: var(--mono); white-space: nowrap;
+}
+.chip.green  { color: var(--green);  background: var(--gredim); border: 1px solid var(--greborder); }
+.chip.amber  { color: var(--amber);  background: var(--amdim);  border: 1px solid var(--amborder); }
+.chip.red    { color: var(--red);    background: var(--redim);  border: 1px solid var(--reborder); }
+.chip.blue   { color: #60a5fa;       background: rgba(96,165,250,.1); border: 1px solid rgba(96,165,250,.2); }
+.chip.cyan   { color: var(--cyan);   background: var(--cyandim); border: 1px solid var(--cyanborder); }
+.chip.indigo { color: var(--accent2); background: var(--adim);  border: 1px solid var(--aborder); }
+.chip.gold   { color: var(--gold);   background: var(--golddim); border: 1px solid var(--goldborder); }
+.chip.gray   { color: var(--text3);  background: var(--sur3);   border: 1px solid var(--border2); }
+.chip.stale  { color: var(--red); background: var(--redim); border: 1px solid var(--reborder); font-size: 9px; }
+
+/* Signal strength bar */
+.sig-bar-wrap { display: flex; align-items: center; gap: 6px; }
+.sig-bar { display: flex; gap: 1px; }
+.sig-seg {
+  width: 5px; height: 10px; border-radius: 1px;
+  background: var(--border2);
+}
+.sig-seg.on { background: var(--accent); }
+.sig-num { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+
+/* Score ring */
+.score-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.score-ring {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.score-ring-num { font-size: 14px; font-weight: 700; font-family: var(--mono); }
+.score-ring-label { font-size: 9px; color: var(--text3); letter-spacing: .05em; text-transform: uppercase; text-align: center; }
+
+/* Price / scope tier */
+.tier-badge {
+  display: inline-block; padding: 2px 6px; border-radius: 3px;
+  font-size: 9px; font-weight: 700; font-family: var(--mono);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.tier-luxury  { color: var(--gold);  background: var(--golddim); }
+.tier-mid     { color: #60a5fa;      background: rgba(96,165,250,.1); }
+.tier-basic   { color: var(--text3); background: var(--sur3); }
+
+/* Performance tier */
+.perf-a { color: var(--green); font-weight: 700; font-family: var(--mono); font-size: 11px; }
+.perf-b { color: #60a5fa;     font-weight: 700; font-family: var(--mono); font-size: 11px; }
+.perf-c { color: var(--amber); font-weight: 700; font-family: var(--mono); font-size: 11px; }
+.perf-d { color: var(--red);   font-weight: 700; font-family: var(--mono); font-size: 11px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ SKELETON */
+@keyframes shimmer { 0%,100%{opacity:.35} 50%{opacity:.65} }
+@keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+.skel {
+  background: var(--sur2); border-radius: 3px;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+.skel-row {
+  display: flex; gap: 12px; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ EMPTY / ERROR */
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; padding: 40px; text-align: center;
+}
+.empty-icon {
+  width: 44px; height: 44px;
+  background: var(--adim); border: 1px solid var(--aborder);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 16px;
+}
+.empty-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.empty-sub { font-size: 12px; color: var(--text2); line-height: 1.6; max-width: 320px; }
+.error-msg {
+  margin: 16px 20px; padding: 10px 14px;
+  background: var(--redim); border: 1px solid var(--reborder);
+  border-radius: 6px; font-size: 12px; color: var(--red);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 2: BUILDING */
+.building-layout {
+  display: flex; flex: 1; overflow: hidden;
+}
+.building-left {
+  width: 300px; flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--sur);
+  overflow-y: auto; padding: 16px;
+}
+.building-left::-webkit-scrollbar { width: 3px; }
+.building-left::-webkit-scrollbar-thumb { background: var(--border2); }
+.building-right { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+.bldg-card { margin-bottom: 16px; }
+.bldg-addr { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; margin-bottom: 10px; letter-spacing: -.02em; }
+.bldg-meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.bldg-meta-item { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+.bldg-meta-item span { color: var(--text2); }
+
+.rings-row { display: flex; gap: 16px; justify-content: center; margin: 16px 0; }
+
+.bldg-sep { height: 1px; background: var(--border); margin: 12px 0; }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 0;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tab-btn {
+  padding: 9px 16px;
+  font-size: 11px; font-weight: 500;
+  color: var(--text3); background: none;
+  border: none; border-bottom: 2px solid transparent;
+  cursor: pointer; font-family: var(--font);
+  transition: all .1s; letter-spacing: .02em;
+  margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+.tab-panel { display: none; flex: 1; overflow-y: auto; }
+.tab-panel.active { display: block; }
+.tab-panel::-webkit-scrollbar { width: 4px; }
+.tab-panel::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 3: FLIPS */
+.stats-banner {
+  display: flex; gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--sur); flex-shrink: 0;
+}
+.stat-block {
+  flex: 1; padding: 10px 16px;
+  border-right: 1px solid var(--border);
+}
+.stat-block:last-child { border-right: none; }
+.stat-block-label { font-size: 9px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+.stat-block-val { font-size: 18px; font-weight: 700; color: var(--text); font-family: var(--mono); letter-spacing: -.03em; }
+.stat-block-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+/* Timeline */
+.flip-timeline {
+  display: flex; align-items: center; gap: 0;
+  margin: 12px 0; padding: 10px 14px;
+  background: var(--sur3); border-radius: 6px;
+}
+.tl-node {
+  display: flex; flex-direction: column; align-items: center;
+  flex-shrink: 0;
+}
+.tl-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--accent2);
+}
+.tl-label { font-size: 9px; font-weight: 700; color: var(--text3); letter-spacing: .05em; margin-top: 4px; text-transform: uppercase; }
+.tl-date  { font-size: 9px; color: var(--text2); font-family: var(--mono); margin-top: 2px; }
+.tl-line {
+  flex: 1; height: 1px; background: var(--border2);
+  min-width: 20px;
+  position: relative; top: -8px;
+}
+.tl-line.done { background: var(--accent); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 4: ENTITIES */
+.entities-layout { display: flex; flex: 1; overflow: hidden; }
+.entities-list { flex: 1; overflow-y: auto; padding: 16px; }
+.entities-list::-webkit-scrollbar { width: 4px; }
+.entities-list::-webkit-scrollbar-thumb { background: var(--border2); }
+.entity-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.entity-card {
+  background: var(--sur); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 14px;
+  cursor: pointer; transition: border-color .12s, background .12s;
+}
+.entity-card:hover { border-color: var(--aborder); background: var(--sur2); }
+.entity-card.selected { border-color: var(--accent); background: var(--adim); }
+.entity-card-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; line-height: 1.3; }
+.entity-card-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+.entity-card-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.entity-stat { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+.entity-stat span { color: var(--text2); }
+.entity-brands { margin-top: 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+.brand-tag {
+  font-size: 9px; padding: 2px 5px;
+  background: var(--sur3); border: 1px solid var(--border2);
+  border-radius: 3px; color: var(--text3); font-family: var(--mono);
+}
+
+.entity-profile {
+  width: 380px; flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: var(--sur); overflow-y: auto;
+  padding: 0;
+}
+.entity-profile::-webkit-scrollbar { width: 3px; }
+.entity-profile::-webkit-scrollbar-thumb { background: var(--border2); }
+.profile-header {
+  padding: 16px; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: var(--sur); z-index: 5;
+}
+.profile-name { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -.02em; margin-bottom: 6px; }
+.profile-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.profile-body { padding: 16px; }
+.profile-section { margin-bottom: 18px; }
+.profile-section-label {
+  font-size: 9px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--text3);
+  margin-bottom: 8px; padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.profile-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.profile-stat { background: var(--sur2); border-radius: 6px; padding: 8px 10px; }
+.profile-stat-label { font-size: 9px; color: var(--text3); margin-bottom: 3px; letter-spacing: .04em; }
+.profile-stat-val { font-size: 16px; font-weight: 700; color: var(--text); font-family: var(--mono); }
+.profile-list { display: flex; flex-direction: column; gap: 4px; }
+.profile-list-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 8px; background: var(--sur2); border-radius: 5px;
+  font-size: 11px; color: var(--text2);
+}
+.profile-list-item span { color: var(--text3); font-family: var(--mono); font-size: 10px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 5: PERMITS */
+.permit-card {
+  margin: 12px 20px;
+  background: var(--sur); border: 1px solid var(--border2);
+  border-radius: 8px; overflow: hidden;
+}
+.permit-card.stale-card { border-color: var(--reborder); }
+.permit-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+}
+.permit-job { font-size: 12px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+.permit-scope { font-size: 11px; color: var(--text2); flex: 1; }
+.permit-age { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+.permit-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0; }
+.permit-field {
+  padding: 8px 14px; border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.permit-field:last-child { border-right: none; }
+.permit-field-label { font-size: 9px; color: var(--text3); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 3px; }
+.permit-field-val { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+.superseder-btn {
+  margin: 10px 14px; padding: 7px 14px;
+  background: var(--redim); border: 1px solid var(--reborder);
+  border-radius: 6px; font-size: 11px; font-weight: 600;
+  color: var(--red); cursor: pointer; font-family: var(--font);
+  transition: all .15s; display: inline-block;
+}
+.superseder-btn:hover { background: rgba(248,113,113,.18); }
+.superseder-list { padding: 0 14px 12px; }
+.superseder-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; background: var(--sur2);
+  border-radius: 6px; margin-top: 6px;
+}
+.superseder-name { font-size: 12px; font-weight: 500; color: var(--text); flex: 1; }
+.superseder-days { font-size: 11px; color: var(--amber); font-family: var(--mono); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ENTITY SEARCH BAR */
+.entity-search-bar {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  background: var(--sur); flex-shrink: 0;
+}
+.entity-search-input {
+  width: 100%; background: var(--sur2);
+  border: 1px solid var(--border2); border-radius: 8px;
+  color: var(--text); font-family: var(--font); font-size: 13px;
+  padding: 8px 14px; outline: none;
+  transition: border-color .15s;
+}
+.entity-search-input:focus { border-color: var(--aborder); }
+.entity-search-input::placeholder { color: var(--text3); }
+
+/* ROI colors */
+.roi-pos { color: var(--green); font-weight: 600; }
+.roi-neg { color: var(--red); font-weight: 600; }
+
+/* Donut placeholder via conic-gradient */
+.donut {
+  width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.donut-inner {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--sur); display: flex; align-items: center;
+  justify-content: center; font-size: 10px; font-family: var(--mono);
+  color: var(--text2);
+}
+
+/* Building placeholder (empty left panel) */
+.bldg-placeholder {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; padding: 24px; text-align: center; color: var(--text3);
+  font-size: 12px; line-height: 1.6;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ MAP VIEW */
+#view-map { position: relative; overflow: hidden; }
+#map { flex: 1; width: 100%; min-height: 0; }
+.map-controls {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  background: var(--sur); border-bottom: 1px solid var(--border);
+  flex-shrink: 0; flex-wrap: wrap; z-index: 20;
+}
+.map-count { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-left: 4px; }
+.map-embed-btn {
+  margin-left: auto; padding: 5px 12px;
+  font-size: 11px; font-weight: 600; font-family: var(--font);
+  color: var(--accent2); background: var(--adim);
+  border: 1px solid var(--aborder); border-radius: 6px;
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.map-embed-btn:hover { background: rgba(99,102,241,.16); }
+.map-legend {
+  position: absolute; bottom: 28px; left: 12px; z-index: 1000;
+  background: var(--glass); backdrop-filter: blur(12px);
+  border: 1px solid var(--border2); border-radius: 8px;
+  padding: 10px 14px; font-size: 11px;
+}
+.map-legend-item { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; color: var(--text2); }
+.map-legend-item:last-child { margin-bottom: 0; }
+.map-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* Cluster icons */
+.map-cluster {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(99,102,241,.85); border: 2px solid rgba(99,102,241,.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff; font-family: var(--mono);
+}
+
+/* Leaflet popup override */
+.leaflet-popup-content-wrapper {
+  background: var(--sur2) !important;
+  border: 1px solid var(--border2) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.6) !important;
+  color: var(--text) !important;
+}
+.leaflet-popup-tip { background: var(--sur2) !important; }
+.leaflet-popup-content { margin: 12px 14px !important; min-width: 200px; }
+.map-popup-addr { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; line-height: 1.3; }
+.map-popup-badge {
+  display: inline-block; padding: 2px 7px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; font-family: var(--mono);
+  letter-spacing: .04em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.map-popup-row { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+.map-popup-row span { color: var(--text3); }
+.map-popup-btn {
+  display: block; width: 100%; margin-top: 10px; padding: 6px;
+  background: var(--adim); border: 1px solid var(--aborder);
+  border-radius: 5px; color: var(--accent2); font-size: 11px;
+  font-weight: 600; font-family: var(--font); cursor: pointer; text-align: center;
+  transition: background .15s;
+}
+.map-popup-btn:hover { background: rgba(99,102,241,.16); }
+
+/* Embed copied toast */
+.embed-toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--sur3); border: 1px solid var(--greborder);
+  color: var(--green); font-size: 12px; font-weight: 600;
+  padding: 8px 18px; border-radius: 20px; z-index: 9999;
+  animation: fadeInUp .2s ease;
+}
+@keyframes fadeInUp { from { opacity:0; transform:translateX(-50%) translateY(8px) } to { opacity:1; transform:translateX(-50%) translateY(0) } }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ PIPELINE */
+.pipeline-board { display:flex; gap:12px; padding:16px; overflow-x:auto; height:calc(100% - 49px); align-items:flex-start; }
+.pipeline-board::-webkit-scrollbar { height:4px; }
+.pipeline-board::-webkit-scrollbar-thumb { background:var(--border2); }
+.pipeline-col { width:240px; flex-shrink:0; display:flex; flex-direction:column; background:var(--sur); border:1px solid var(--border2); border-radius:8px; overflow:hidden; max-height:100%; }
+.pipeline-col-header { display:flex; align-items:center; gap:7px; padding:10px 12px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.pipeline-col-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.pipeline-col-name { font-size:11px; font-weight:700; color:var(--text2); letter-spacing:.04em; text-transform:uppercase; flex:1; }
+.pipeline-col-count { font-size:10px; color:var(--text3); font-family:var(--mono); background:var(--sur2); padding:1px 6px; border-radius:10px; }
+.pipeline-cards { flex:1; overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:6px; min-height:80px; transition:background .1s; }
+.pipeline-cards::-webkit-scrollbar { width:3px; }
+.pipeline-cards.drag-over { background:rgba(99,102,241,.06); }
+.pipeline-add-btn { margin:6px 8px 8px; padding:6px; font-size:11px; color:var(--text3); background:none; border:1px dashed var(--border2); border-radius:5px; cursor:pointer; font-family:var(--font); transition:all .1s; }
+.pipeline-add-btn:hover { color:var(--accent2); border-color:var(--aborder); }
+.deal-card { background:var(--sur2); border:1px solid var(--border2); border-left:3px solid var(--accent); border-radius:6px; padding:10px; cursor:pointer; transition:border-color .1s,background .1s; }
+.deal-card:hover { border-color:var(--border2); border-left-color:inherit; background:var(--sur3); }
+.deal-card-addr { font-size:12px; font-weight:600; color:var(--text); line-height:1.3; margin-bottom:5px; }
+.deal-card-meta { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; align-items:center; }
+.deal-card-progress { height:3px; background:var(--border2); border-radius:2px; margin-bottom:2px; }
+/* Deal drawer */
+.deal-drawer { position:fixed; right:0; top:0; bottom:0; width:380px; z-index:200; background:var(--sur); border-left:1px solid var(--border2); transform:translateX(100%); transition:transform .2s ease; display:flex; flex-direction:column; overflow:hidden; }
+.deal-drawer.open { transform:translateX(0); }
+.drawer-header { display:flex; align-items:flex-start; gap:10px; padding:16px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.drawer-body { flex:1; overflow-y:auto; padding:16px; }
+.drawer-body::-webkit-scrollbar { width:3px; }
+.drawer-body::-webkit-scrollbar-thumb { background:var(--border2); }
+.drawer-section { margin-bottom:16px; }
+.drawer-label { font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); margin-bottom:6px; }
+.checklist-item { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border); }
+.checklist-item input[type=checkbox] { accent-color:var(--accent); width:14px; height:14px; flex-shrink:0; cursor:pointer; }
+.note-item { background:var(--sur2); border-radius:6px; padding:8px 10px; margin-bottom:6px; border:1px solid var(--border); }
+.note-input { width:100%; background:var(--sur2); border:1px solid var(--border2); color:var(--text); font-family:var(--font); font-size:12px; padding:8px 10px; border-radius:6px; outline:none; resize:vertical; margin-top:8px; }
+.note-input:focus { border-color:var(--aborder); }
+/* Alerts modal */
+.modal-overlay { position:fixed; inset:0; z-index:300; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.modal-box { background:var(--sur2); border:1px solid var(--border2); border-radius:12px; padding:24px; width:100%; max-width:560px; max-height:80vh; overflow-y:auto; margin:16px; }
+.modal-box::-webkit-scrollbar { width:4px; }
+.modal-box::-webkit-scrollbar-thumb { background:var(--border2); }
+.alert-rule-row { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--sur); border:1px solid var(--border2); border-radius:6px; margin-bottom:6px; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ EMBED MODE */
+body.embed-mode {
+  grid-template-rows: 1fr;
+  grid-template-columns: 1fr;
+}
+body.embed-mode .topbar,
+body.embed-mode .sidebar { display: none !important; }
+body.embed-mode .main { grid-column: 1; grid-row: 1; }
+body.embed-mode .map-embed-btn { display: none; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-mark">R</div>
+    <div>
+      <div class="brand-text">BuildNYC</div>
+      <div class="brand-module">Residential Intelligence</div>
+    </div>
+  </div>
+  <div class="topbar-search">
+    <span class="search-icon">⌕</span>
+    <input type="text" class="topbar-input" id="globalSearch"
+      placeholder="Search address, BIN, entity name..."
+      autocomplete="off" spellcheck="false" />
+    <button class="topbar-run" onclick="handleGlobalSearch()">RUN</button>
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" id="alertsBtn" onclick="openAlertsModal()">
+      Alerts
+      <span class="badge-count" id="alertCount">0</span>
+    </button>
+    <button class="topbar-btn" onclick="handleExport()">Export</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-nav">
+    <div class="sidebar-label">Views</div>
+    <div class="nav-items">
+      <div class="nav-item active" onclick="switchView('signals')" id="nav-signals">
+        <div class="nav-dot green"></div> Signals
+      </div>
+      <div class="nav-item" onclick="switchView('building')" id="nav-building">
+        <div class="nav-dot blue"></div> Building
+      </div>
+      <div class="nav-item" onclick="switchView('flips')" id="nav-flips">
+        <div class="nav-dot amber"></div> Flips
+      </div>
+      <div class="nav-item" onclick="switchView('entities')" id="nav-entities">
+        <div class="nav-dot purple"></div> Entities
+      </div>
+      <div class="nav-item" onclick="switchView('map')" id="nav-map">
+        <div class="nav-dot cyan"></div> Map
+      </div>
+      <div class="nav-item" onclick="switchView('pipeline')" id="nav-pipeline">
+        <div class="nav-dot" style="background:#a78bfa"></div> Pipeline
+        <span class="badge-count" id="pipeline-badge" style="position:static;margin-left:auto;display:none"></span>
+      </div>
+      <div class="nav-item" onclick="switchView('permits')" id="nav-permits">
+        <div class="nav-dot red"></div> Permits
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-stats">
+    <div class="sidebar-stat-row">Active signals: <span class="sidebar-stat-val" id="sbActiveSignals">—</span></div>
+    <div class="sidebar-stat-row">Open flips: <span class="sidebar-stat-val" id="sbOpenFlips">—</span></div>
+    <div class="sidebar-stat-row" style="margin-top:6px; font-size:9px;">Updated: <span class="sidebar-stat-val" id="sbUpdated">—</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main">
+
+  <!-- ████████████████████  VIEW 1: SIGNALS  ████████████████████ -->
+  <div class="view active" id="view-signals">
+    <div class="view-header">
+      <div class="view-title">Active Listing Signals</div>
+      <div class="view-count" id="signals-count"></div>
+      <div class="view-sub">Sorted by signal strength</div>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">Borough</span>
+      <select class="filter-select" id="sig-borough" onchange="applySignalFilters()">
+        <option value="">All</option>
+        <option value="Manhattan">Manhattan</option>
+        <option value="Brooklyn">Brooklyn</option>
+        <option value="Queens">Queens</option>
+        <option value="Bronx">Bronx</option>
+        <option value="Staten Island">Staten Island</option>
+      </select>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Price Tier</span>
+      <select class="filter-select" id="sig-tier" onchange="applySignalFilters()">
+        <option value="">All</option>
+        <option value="sub_1m">SUB-$1M</option>
+        <option value="1m_3m">$1M–$3M</option>
+        <option value="3m_10m">$3M–$10M</option>
+        <option value="10m_plus">$10M+</option>
+      </select>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Signal Type</span>
+      <select class="filter-select" id="sig-type" onchange="applySignalFilters()">
+        <option value="">All</option>
+        <option value="permit_signed_off">Permit Signed Off</option>
+        <option value="permit_near_completion">Near Completion</option>
+        <option value="repeat_flipper_active">Repeat Flipper</option>
+        <option value="tenant_vacated">Tenant Vacated</option>
+        <option value="known_flipper_filed">Flipper Filed</option>
+      </select>
+      <div class="filter-sep"></div>
+      <input type="text" class="filter-input" id="sig-neighborhood"
+        placeholder="Neighborhood..." oninput="debounceSignalNeighborhood()" />
+    </div>
+    <div class="table-wrap" id="signals-table-wrap">
+      <div id="signals-skeleton"></div>
+      <div id="signals-error"></div>
+      <table id="signals-table" style="display:none">
+        <thead>
+          <tr>
+            <th onclick="sortSignals('address')">Address</th>
+            <th>Unit</th>
+            <th onclick="sortSignals('signal_type')">Signal Type</th>
+            <th onclick="sortSignals('signal_strength')">Strength</th>
+            <th>Tenant</th>
+            <th>Architect</th>
+            <th>Scope</th>
+            <th>Est. Sale Window</th>
+            <th>Est. Price Range</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="signals-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="signals-empty" style="display:none">
+        <div class="empty-icon">—</div>
+        <div class="empty-title">No active signals match your filters</div>
+        <div class="empty-sub">Adjust the filters above or clear all to see all active signals.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ████████████████████  VIEW 2: BUILDING  ████████████████████ -->
+  <div class="view" id="view-building">
+    <div class="view-header">
+      <div class="view-title">Building Profile</div>
+      <div class="view-count" id="building-bin-label"></div>
+      <div class="view-sub">Search an address or BIN in the top bar</div>
+    </div>
+    <div class="building-layout">
+      <div class="building-left" id="building-left">
+        <div class="bldg-placeholder" id="bldg-placeholder">
+          Enter an address or BIN above and press RUN
+        </div>
+        <div id="bldg-card-content" style="display:none">
+          <div class="bldg-addr" id="bldg-addr">—</div>
+          <div class="bldg-meta-row" id="bldg-meta"></div>
+          <div class="bldg-sep"></div>
+          <div class="rings-row" id="bldg-rings"></div>
+          <div class="bldg-sep"></div>
+          <div id="bldg-badges" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
+          <div id="bldg-extra-stats" style="font-size:11px; color:var(--text3); line-height:1.8; font-family:var(--mono);"></div>
+        </div>
+      </div>
+      <div class="building-right">
+        <div class="tabs" id="bldg-tabs" style="display:none">
+          <button class="tab-btn active" onclick="switchBldgTab('signals', this)">Signals</button>
+          <button class="tab-btn" onclick="switchBldgTab('renovations', this)">Renovations</button>
+          <button class="tab-btn" onclick="switchBldgTab('sales', this)">Sales</button>
+          <button class="tab-btn" onclick="switchBldgTab('entities', this)">Entities</button>
+        </div>
+        <div class="tab-panel active" id="bldg-tab-signals">
+          <div id="bldg-signals-content">
+            <div class="empty-state" style="height:300px">
+              <div class="empty-sub">Building signals will appear here.</div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" id="bldg-tab-renovations">
+          <div id="bldg-reno-content">
+            <div class="empty-state" style="height:300px">
+              <div class="empty-sub">Renovation history will appear here.</div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" id="bldg-tab-sales">
+          <div id="bldg-sales-content">
+            <div class="empty-state" style="height:300px">
+              <div class="empty-sub">Sales history will appear here.</div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" id="bldg-tab-entities">
+          <div id="bldg-entities-content">
+            <div class="empty-state" style="height:300px">
+              <div class="empty-sub">Associated entities will appear here.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ████████████████████  VIEW 3: FLIPS  ████████████████████ -->
+  <div class="view" id="view-flips">
+    <div class="view-header">
+      <div class="view-title">Flip Tracker</div>
+      <div class="view-count" id="flips-count"></div>
+    </div>
+    <div class="stats-banner" id="flips-stats-banner">
+      <div class="stat-block">
+        <div class="stat-block-label">Complete Chains</div>
+        <div class="stat-block-val" id="flip-stat-complete">—</div>
+        <div class="stat-block-sub">verified exits</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-block-label">Median ROI</div>
+        <div class="stat-block-val roi-pos" id="flip-stat-roi">—</div>
+        <div class="stat-block-sub">complete chains</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-block-label">Median Hold</div>
+        <div class="stat-block-val" id="flip-stat-hold">—</div>
+        <div class="stat-block-sub">days buy to sale</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-block-label">Avg Reno Cost</div>
+        <div class="stat-block-val" id="flip-stat-cost">—</div>
+        <div class="stat-block-sub">declared to DOB</div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">Status</span>
+      <select class="filter-select" id="flip-status" onchange="applyFlipFilters()">
+        <option value="">All</option>
+        <option value="complete">Complete</option>
+        <option value="post_reno">Post-Reno</option>
+        <option value="in_progress">In Progress</option>
+      </select>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Price Tier</span>
+      <select class="filter-select" id="flip-tier" onchange="applyFlipFilters()">
+        <option value="">All</option>
+        <option value="sub_1m">SUB-$1M</option>
+        <option value="1m_3m">$1M–$3M</option>
+        <option value="3m_10m">$3M–$10M</option>
+        <option value="10m_plus">$10M+</option>
+      </select>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Borough</span>
+      <select class="filter-select" id="flip-borough" onchange="applyFlipFilters()">
+        <option value="">All</option>
+        <option value="Manhattan">Manhattan</option>
+        <option value="Brooklyn">Brooklyn</option>
+        <option value="Queens">Queens</option>
+        <option value="Bronx">Bronx</option>
+      </select>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Sort</span>
+      <select class="filter-select" id="flip-sort" onchange="applyFlipFilters()">
+        <option value="roi">ROI %</option>
+        <option value="hold">Hold Days</option>
+        <option value="sale_price">Sale Price</option>
+        <option value="buy_date">Buy Date</option>
+      </select>
+    </div>
+    <div class="table-wrap" id="flips-table-wrap">
+      <div id="flips-skeleton"></div>
+      <div id="flips-error"></div>
+      <table id="flips-table" style="display:none">
+        <thead>
+          <tr>
+            <th>Address</th>
+            <th>Unit</th>
+            <th>Buyer</th>
+            <th>Buy Price</th>
+            <th>Buy Date</th>
+            <th>Scope</th>
+            <th>Reno Cost</th>
+            <th>Architect</th>
+            <th>Status</th>
+            <th>Sale Price</th>
+            <th>ROI %</th>
+            <th>Hold Days</th>
+          </tr>
+        </thead>
+        <tbody id="flips-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="flips-empty" style="display:none">
+        <div class="empty-icon">—</div>
+        <div class="empty-title">No flip chains match your filters</div>
+        <div class="empty-sub">Adjust the filters above to broaden the search.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ████████████████████  VIEW 4: ENTITIES  ████████████████████ -->
+  <div class="view" id="view-entities">
+    <div class="entity-search-bar">
+      <input type="text" class="entity-search-input" id="entity-search"
+        placeholder="Search architects, contractors, expeditors, investors..."
+        oninput="debounceEntitySearch()" />
+    </div>
+    <div class="entities-layout">
+      <div class="entities-list">
+        <div id="entities-skeleton"></div>
+        <div id="entities-error"></div>
+        <div class="entity-grid" id="entity-grid"></div>
+        <div class="empty-state" id="entities-empty" style="display:none; height:400px">
+          <div class="empty-icon">—</div>
+          <div class="empty-title">No entities found</div>
+          <div class="empty-sub">Try a different name or clear the search.</div>
+        </div>
+      </div>
+      <div class="entity-profile" id="entity-profile" style="display:none">
+        <div class="profile-header">
+          <div class="profile-name" id="profile-name">—</div>
+          <div class="profile-badges" id="profile-badges"></div>
+        </div>
+        <div class="profile-body" id="profile-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ████████████████████  VIEW 5: PERMITS  ████████████████████ -->
+  <div class="view" id="view-permits">
+    <div class="view-header">
+      <div class="view-title">Open / Stale Permits</div>
+      <div class="view-count" id="permits-count"></div>
+      <div class="view-sub">Search address or BIN above — find superseders for stale permits</div>
+    </div>
+    <div id="permits-placeholder" class="empty-state" style="height:400px">
+      <div class="empty-icon">—</div>
+      <div class="empty-title">Deal Killer — Permit Unblock Tool</div>
+      <div class="empty-sub">Enter an address or BIN in the top bar and press RUN to see all open and expired permits. For stale permits, find a qualified superseder to close the deal.</div>
+    </div>
+    <div id="permits-skeleton"></div>
+    <div id="permits-error"></div>
+    <div id="permits-list"></div>
+  </div>
+
+  <!-- ████████████████████  VIEW: MAP  ████████████████████ -->
+  <div class="view" id="view-map">
+    <div class="map-controls">
+      <span class="filter-label">Signal Type</span>
+      <select class="filter-select" id="map-sig-type" onchange="applyMapFilters()">
+        <option value="">All Types</option>
+        <option value="permit_signed_off">Permit Signed Off</option>
+        <option value="permit_near_completion">Near Completion</option>
+      </select>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Borough</span>
+      <select class="filter-select" id="map-borough" onchange="applyMapFilters()">
+        <option value="">All Boroughs</option>
+        <option value="Manhattan">Manhattan</option>
+        <option value="Brooklyn">Brooklyn</option>
+        <option value="Queens">Queens</option>
+        <option value="Bronx">Bronx</option>
+        <option value="Staten Island">Staten Island</option>
+      </select>
+      <span class="map-count" id="map-count"></span>
+      <button class="map-embed-btn" id="map-embed-btn" onclick="copyEmbedCode()">↗ Embed</button>
+    </div>
+    <div id="map"></div>
+    <div class="map-legend" id="map-legend">
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#34d399"></div> Permit Signed Off</div>
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#fbbf24"></div> Near Completion</div>
+    </div>
+  </div>
+
+  <!-- ████████████████████  VIEW: PIPELINE  ████████████████████ -->
+  <div class="view" id="view-pipeline">
+    <div class="view-header">
+      <div class="view-title">Deal Pipeline</div>
+      <div class="view-count" id="pipeline-count"></div>
+      <button class="topbar-btn primary" onclick="openAlertsModal()" style="margin-left:auto">+ Alert Rules</button>
+    </div>
+    <div class="pipeline-board" id="pipeline-board">
+      <!-- columns rendered by JS -->
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- DEAL DRAWER -->
+<div class="deal-drawer" id="deal-drawer">
+  <div class="drawer-header">
+    <div id="drawer-title" style="font-size:14px;font-weight:700;color:var(--text);line-height:1.3;flex:1"></div>
+    <button onclick="closeDrawer()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:0 0 0 12px">×</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+<div id="drawer-overlay" style="display:none;position:fixed;inset:0;z-index:199;background:rgba(0,0,0,.3)" onclick="closeDrawer()"></div>
+
+<!-- ALERTS MODAL -->
+<div class="modal-overlay" id="alerts-modal" style="display:none">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div style="font-size:15px;font-weight:700;color:var(--text);flex:1">Alert Rules</div>
+      <button onclick="closeAlertsModal()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px">×</button>
+    </div>
+    <div id="alert-rules-list"></div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px">New Rule</div>
+      <div class="rule-form">
+        <input type="text" class="filter-input" id="rule-name" placeholder="Rule name..." style="width:100%;margin-bottom:8px" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <select class="filter-select" id="rule-type">
+            <option value="">Any signal type</option>
+            <option value="permit_signed_off">Permit Signed Off</option>
+            <option value="permit_near_completion">Near Completion</option>
+          </select>
+          <select class="filter-select" id="rule-borough">
+            <option value="">Any borough</option>
+            <option value="Manhattan">Manhattan</option>
+            <option value="Brooklyn">Brooklyn</option>
+            <option value="Queens">Queens</option>
+            <option value="Bronx">Bronx</option>
+            <option value="Staten Island">Staten Island</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+          <select class="filter-select" id="rule-scope">
+            <option value="">Any scope</option>
+            <option value="luxury">Luxury</option>
+            <option value="mid_grade">Mid Grade</option>
+          </select>
+          <input type="number" class="filter-input" id="rule-strength" placeholder="Min strength (0-100)" min="0" max="100" />
+        </div>
+        <button class="topbar-btn primary" onclick="saveAlertRule()" style="width:100%;justify-content:center;display:flex">+ Add Rule</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+'use strict';
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ CONFIG */
+const SB_URL = 'https://dvuesyuthwfyclapaviv.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dWVzeXV0aHdmeWNsYXBhdml2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2OTAwNjg4NCwiZXhwIjoyMDg0NTgyODg0fQ.EeheUcOJRop3vBGXCLmCN0NN2-xO4jcGvq6wzAqqRDg';
+
+const headers = {
+  'apikey': SB_KEY,
+  'Authorization': 'Bearer ' + SB_KEY,
+  'Content-Type': 'application/json'
+};
+
+async function sbFetch(path) {
+  const res = await fetch(SB_URL + '/rest/v1/' + path, { headers });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' — ' + await res.text());
+  return res.json();
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ STATE */
+let signalsData = [];
+let flipsData   = [];
+let currentView = 'signals';
+let currentBIN  = null;
+let entitySearchTimer = null;
+let expandedSignalRow = null;
+let expandedFlipRow   = null;
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ FORMATTERS */
+function fmtPrice(n) {
+  if (!n && n !== 0) return '—';
+  if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1_000)     return '$' + Math.round(n / 1_000) + 'K';
+  return '$' + n;
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function fmtROI(n) {
+  if (n === null || n === undefined) return '—';
+  const s = (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+  return `<span class="${n >= 0 ? 'roi-pos' : 'roi-neg'}">${s}</span>`;
+}
+function fmtTier(t) {
+  if (!t) return '';
+  const map = { sub_1m: 'SUB-$1M', '1m_3m': '$1M–$3M', '3m_10m': '$3M–$10M', '10m_plus': '$10M+' };
+  return map[t] || t;
+}
+function fmtPriceTier(t) {
+  return fmtTier(t) ? `<span class="chip gray">${fmtTier(t)}</span>` : '';
+}
+function fmtScopeTier(t) {
+  if (!t) return '';
+  const cls = t.toLowerCase().includes('luxury') ? 'tier-luxury' : t.toLowerCase().includes('mid') ? 'tier-mid' : 'tier-basic';
+  return `<span class="tier-badge ${cls}">${t.toUpperCase()}</span>`;
+}
+function fmtPerfTier(t) {
+  if (!t) return '—';
+  const cls = { A: 'perf-a', B: 'perf-b', C: 'perf-c', D: 'perf-d' }[t.toUpperCase()] || '';
+  return `<span class="${cls}">${t.toUpperCase()}</span>`;
+}
+function signalTypeChip(st) {
+  if (!st) return '';
+  const map = {
+    permit_signed_off:      ['green',  'Signed Off'],
+    permit_near_completion: ['amber',  'Near Completion'],
+    repeat_flipper_active:  ['indigo', 'Repeat Flipper'],
+    tenant_vacated:         ['cyan',   'Tenant Vacated'],
+    known_flipper_filed:    ['red',    'Flipper Filed'],
+  };
+  const [cls, label] = map[st] || ['gray', st];
+  return `<span class="chip ${cls}">${label}</span>`;
+}
+function flipStatusChip(s) {
+  const map = { complete: ['green','COMPLETE'], post_reno: ['blue','POST-RENO'], in_progress: ['amber','IN PROGRESS'] };
+  const [cls, label] = map[s] || ['gray', s || '—'];
+  return `<span class="chip ${cls}">${label}</span>`;
+}
+function sigBar(strength) {
+  const n = Math.round((strength || 0) / 10);
+  let segs = '';
+  for (let i = 0; i < 10; i++) segs += `<div class="sig-seg${i < n ? ' on' : ''}"></div>`;
+  return `<div class="sig-bar-wrap"><div class="sig-bar">${segs}</div><span class="sig-num">${strength || 0}</span></div>`;
+}
+function scoreRing(val, label, invert = false) {
+  const pct = Math.min(100, Math.max(0, val || 0));
+  let color;
+  if (invert) {
+    color = pct < 33 ? '#f87171' : pct < 66 ? '#fbbf24' : '#34d399';
+  } else {
+    color = pct < 33 ? '#34d399' : pct < 66 ? '#fbbf24' : '#f87171';
+  }
+  const deg = Math.round(pct * 3.6);
+  return `<div class="score-ring-wrap">
+    <div class="score-ring" style="background: conic-gradient(${color} ${deg}deg, #191928 ${deg}deg);">
+      <div style="width:36px;height:36px;border-radius:50%;background:var(--sur);display:flex;align-items:center;justify-content:center;">
+        <span class="score-ring-num" style="color:${color}">${pct}</span>
+      </div>
+    </div>
+    <div class="score-ring-label">${label}</div>
+  </div>`;
+}
+function fmtDateShort(s) {
+  if (!s) return null;
+  const d = new Date(s);
+  if (isNaN(d)) return null;
+  return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+}
+function entityTypeBadge(t) {
+  const map = {
+    architect:  ['blue',   'Architect'],
+    contractor: ['amber',  'Contractor'],
+    expeditor:  ['indigo', 'Expeditor'],
+    investor:   ['green',  'Investor'],
+    owner:      ['gray',   'Owner'],
+  };
+  const [cls, label] = map[(t||'').toLowerCase()] || ['gray', t || 'Entity'];
+  return `<span class="chip ${cls}">${label}</span>`;
+}
+function skeletonRows(n = 8) {
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    html += `<div class="skel-row">
+      <div class="skel" style="width:${120 + (i%3)*40}px;height:12px;"></div>
+      <div class="skel" style="width:40px;height:12px;animation-delay:${i*0.1}s"></div>
+      <div class="skel" style="width:80px;height:18px;animation-delay:${i*0.12}s;border-radius:4px;"></div>
+      <div class="skel" style="width:90px;height:10px;animation-delay:${i*0.08}s"></div>
+      <div class="skel" style="width:60px;height:12px;animation-delay:${i*0.15}s"></div>
+    </div>`;
+  }
+  return html;
+}
+function daysSince(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d)) return null;
+  return Math.floor((Date.now() - d) / 86400000);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW SWITCHING */
+function switchView(name) {
+  currentView = name;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ GLOBAL SEARCH */
+function handleGlobalSearch() {
+  const q = document.getElementById('globalSearch').value.trim();
+  if (!q) return;
+  if (currentView === 'building') { loadBuilding(q); return; }
+  if (currentView === 'permits')  { loadPermits(q); return; }
+  if (currentView === 'entities') {
+    document.getElementById('entity-search').value = q;
+    searchEntities(q);
+    return;
+  }
+  // Default: go to building view
+  switchView('building');
+  loadBuilding(q);
+}
+document.getElementById('globalSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleGlobalSearch();
+});
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 1: SIGNALS */
+let signalsSortCol = 'signal_strength';
+let signalsSortDir = -1;
+let signalsHoodTimer = null;
+
+async function loadSignals() {
+  const borough = document.getElementById('sig-borough').value;
+  const tier    = document.getElementById('sig-tier').value;
+  const type    = document.getElementById('sig-type').value;
+  const hood    = document.getElementById('sig-neighborhood').value.trim();
+
+  let query = 'res_listing_signals?is_active=eq.true&limit=500&select=*';
+  if (borough) query += `&borough=eq.${encodeURIComponent(borough)}`;
+  if (tier)    query += `&price_tier=eq.${encodeURIComponent(tier)}`;
+  if (type)    query += `&signal_type=eq.${encodeURIComponent(type)}`;
+  if (hood)    query += `&neighborhood=ilike.*${encodeURIComponent(hood)}*`;
+
+  document.getElementById('signals-skeleton').innerHTML = skeletonRows(10);
+  document.getElementById('signals-table').style.display = 'none';
+  document.getElementById('signals-empty').style.display = 'none';
+  document.getElementById('signals-error').innerHTML = '';
+  try {
+    const data = await sbFetch(query);
+    signalsData = data;
+    document.getElementById('signals-skeleton').innerHTML = '';
+    updateSidebarStats(data);
+    sortAndRenderSignals();
+  } catch(e) {
+    document.getElementById('signals-skeleton').innerHTML = '';
+    document.getElementById('signals-error').innerHTML = `<div class="error-msg">Failed to load signals: ${e.message}</div>`;
+  }
+}
+
+function applySignalFilters() { loadSignals(); }
+function debounceSignalNeighborhood() {
+  clearTimeout(signalsHoodTimer);
+  signalsHoodTimer = setTimeout(loadSignals, 400);
+}
+
+function sortAndRenderSignals() {
+  const sorted = [...signalsData].sort((a, b) => {
+    let av = a[signalsSortCol], bv = b[signalsSortCol];
+    if (av === null || av === undefined) av = '';
+    if (bv === null || bv === undefined) bv = '';
+    return av < bv ? signalsSortDir : av > bv ? -signalsSortDir : 0;
+  });
+  renderSignals(sorted);
+}
+
+function sortSignals(col) {
+  if (signalsSortCol === col) signalsSortDir *= -1;
+  else { signalsSortCol = col; signalsSortDir = -1; }
+  document.querySelectorAll('#signals-table thead th').forEach(th => th.classList.remove('sorted'));
+  sortAndRenderSignals();
+}
+
+function renderSignals(rows) {
+  const tbody  = document.getElementById('signals-tbody');
+  const table  = document.getElementById('signals-table');
+  const empty  = document.getElementById('signals-empty');
+  const count  = document.getElementById('signals-count');
+  count.textContent = rows.length + ' signal' + (rows.length !== 1 ? 's' : '');
+
+  if (!rows.length) {
+    table.style.display = 'none';
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+  table.style.display = '';
+
+  tbody.innerHTML = rows.map(r => {
+    const priceLow = fmtDateShort(r.predicted_list_date_low);
+    const priceHigh = fmtDateShort(r.predicted_list_date_high);
+    const saleWindow = priceLow && priceHigh ? priceLow + ' – ' + priceHigh : priceLow || '—';
+    const salePriceRange = r.predicted_sale_price_low && r.predicted_sale_price_high
+      ? fmtPrice(r.predicted_sale_price_low) + ' – ' + fmtPrice(r.predicted_sale_price_high)
+      : '—';
+    return `<tr onclick="toggleSignalExpand(this)" data-sid="${r.id}">
+      <td class="addr">${r.address || '—'}</td>
+      <td class="mono">${r.unit_designator || ''}</td>
+      <td>${signalTypeChip(r.signal_type)}</td>
+      <td>${sigBar(r.signal_strength)}</td>
+      <td style="color:${r.tenant_name ? 'var(--text)' : 'var(--text3)'}; font-weight:${r.tenant_name ? '500' : '400'}">${r.tenant_name || '—'}</td>
+      <td class="mono" style="font-size:11px">${r.architect_name || '—'}</td>
+      <td>${fmtScopeTier(r.scope_tier)}</td>
+      <td class="mono" style="font-size:11px">${saleWindow}</td>
+      <td class="mono" style="font-size:11px">${salePriceRange}</td>
+      <td style="white-space:nowrap">
+        <span style="color:var(--accent2);font-size:11px;margin-right:8px;cursor:pointer" onclick="event.stopPropagation();toggleSignalExpand(this.closest('tr'))">Detail</span>
+        <span style="font-size:10px;padding:2px 7px;border-radius:4px;background:var(--adim);border:1px solid var(--aborder);color:var(--accent2);cursor:pointer;font-family:var(--mono);font-weight:700" onclick="event.stopPropagation();addSignalToPipeline(${r.id})">+ Pipeline</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleSignalExpand(tr) {
+  const existing = document.getElementById('signal-expand-row');
+  if (existing) {
+    existing.remove();
+    if (expandedSignalRow === tr) { expandedSignalRow = null; return; }
+  }
+  expandedSignalRow = tr;
+  const sid = parseInt(tr.dataset.sid);
+  const r = signalsData.find(s => s.id === sid);
+  if (!r) return;
+  const luxury = (r.luxury_brands_found || []).join(', ') || '—';
+  const listWindow = [fmtDate(r.predicted_list_date_low), fmtDate(r.predicted_list_date_high)]
+    .filter(Boolean).join(' – ') || '—';
+  const expandHtml = `<tr id="signal-expand-row" class="expand-row">
+    <td colspan="10">
+      <div class="expand-inner">
+        <div class="expand-grid">
+          <div class="expand-field">
+            <div class="expand-field-label">Tenant</div>
+            <div class="expand-field-val prominent">${r.tenant_name || 'Not identified'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Architect</div>
+            <div class="expand-field-val">${r.architect_name || '—'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Declared Cost</div>
+            <div class="expand-field-val">${fmtPrice(r.declared_cost_usd)}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Luxury Brands Found</div>
+            <div class="expand-field-val" style="color:var(--gold)">${luxury}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Open Permits</div>
+            <div class="expand-field-val">${r.has_open_permits ? '<span class="chip red">YES — OPEN</span>' : '<span class="chip green">CLEAR</span>'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Predicted Listing Window</div>
+            <div class="expand-field-val">${listWindow}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Borough / Neighborhood</div>
+            <div class="expand-field-val">${[r.borough, r.neighborhood].filter(Boolean).join(' / ') || '—'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">BBL</div>
+            <div class="expand-field-val mono" style="font-size:11px">${r.bbl || '—'}</div>
+          </div>
+        </div>
+      </div>
+    </td>
+  </tr>`;
+  tr.insertAdjacentHTML('afterend', expandHtml);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 2: BUILDING */
+function switchBldgTab(name, btn) {
+  document.querySelectorAll('#view-building .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#view-building .tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('bldg-tab-' + name).classList.add('active');
+}
+
+async function loadBuilding(query) {
+  const isNumeric = /^\d+$/.test(query.trim());
+  currentBIN = null;
+  document.getElementById('bldg-placeholder').style.display = 'none';
+  document.getElementById('bldg-card-content').style.display = 'none';
+  document.getElementById('bldg-tabs').style.display = 'none';
+  document.getElementById('building-bin-label').textContent = 'Loading...';
+
+  // Skeleton in right panel
+  document.getElementById('bldg-signals-content').innerHTML = skeletonRows(4);
+
+  try {
+    let profileData;
+    if (isNumeric) {
+      profileData = await sbFetch(`res_building_profiles?bin=eq.${query.trim()}&limit=1&select=*`);
+    } else {
+      const enc = encodeURIComponent(query.trim());
+      profileData = await sbFetch(`res_building_profiles?address=ilike.*${enc}*&limit=1&select=*`);
+    }
+
+    if (!profileData || !profileData.length) {
+      document.getElementById('building-bin-label').textContent = 'Not found';
+      document.getElementById('bldg-signals-content').innerHTML = `<div class="error-msg">No building found for "${query}". Check the address or BIN.</div>`;
+      document.getElementById('bldg-placeholder').style.display = 'flex';
+      document.getElementById('bldg-placeholder').textContent = `No building found for "${query}".`;
+      return;
+    }
+
+    const p = profileData[0];
+    currentBIN = p.bin;
+    document.getElementById('building-bin-label').textContent = 'BIN ' + (p.bin || '—');
+    renderBuildingProfile(p);
+
+    // Load signals, renovations, sales, entities in parallel
+    const [signals, renos, sales] = await Promise.all([
+      sbFetch(`res_listing_signals?bin=eq.${p.bin}&is_active=eq.true&order=signal_strength.desc&select=*`).catch(()=>[]),
+      sbFetch(`res_renovation_events?bin=eq.${p.bin}&order=filed_date.desc&limit=50&select=*`).catch(()=>[]),
+      sbFetch(`res_acris_transactions?bin=eq.${p.bin}&order=sale_date.desc&limit=50&select=*`).catch(()=>[]),
+    ]);
+
+    renderBldgSignals(signals);
+    renderBldgRenos(renos);
+    renderBldgSales(sales);
+    renderBldgEntities(p);
+
+    document.getElementById('bldg-tabs').style.display = 'flex';
+  } catch(e) {
+    document.getElementById('bldg-signals-content').innerHTML = `<div class="error-msg">Error: ${e.message}</div>`;
+    document.getElementById('building-bin-label').textContent = 'Error';
+  }
+}
+
+function renderBuildingProfile(p) {
+  document.getElementById('bldg-card-content').style.display = 'block';
+  document.getElementById('bldg-addr').textContent = p.address || '—';
+
+  const meta = [
+    p.year_built   ? `<span class="bldg-meta-item">Built <span>${p.year_built}</span></span>` : '',
+    p.stories      ? `<span class="bldg-meta-item">Stories <span>${p.stories}</span></span>` : '',
+    p.units        ? `<span class="bldg-meta-item">Units <span>${p.units}</span></span>` : '',
+    p.borough      ? `<span class="bldg-meta-item">Borough <span>${p.borough}</span></span>` : '',
+  ].filter(Boolean).join('');
+  document.getElementById('bldg-meta').innerHTML = meta;
+
+  const presaleScore = p.pre_sale_activity_score || 0;
+  const ddRiskScore  = p.due_diligence_risk_score || 0;
+  document.getElementById('bldg-rings').innerHTML =
+    scoreRing(presaleScore, 'Pre-Sale Activity', true) +
+    scoreRing(ddRiskScore,  'DD Risk');
+
+  const badges = [];
+  if (p.dominant_price_tier) badges.push(fmtPriceTier(p.dominant_price_tier));
+  document.getElementById('bldg-badges').innerHTML = badges.join('');
+
+  const extra = [
+    p.neighborhood ? `Neighborhood: <span style="color:var(--text2)">${p.neighborhood}</span>` : '',
+    p.zoning_district ? `Zone: <span style="color:var(--text2)">${p.zoning_district}</span>` : '',
+    p.bin ? `BIN: <span style="color:var(--text2)">${p.bin}</span>` : '',
+    p.bbl ? `BBL: <span style="color:var(--text2)">${p.bbl}</span>` : '',
+  ].filter(Boolean).join('<br>');
+  document.getElementById('bldg-extra-stats').innerHTML = extra;
+}
+
+function renderBldgSignals(signals) {
+  if (!signals.length) {
+    document.getElementById('bldg-signals-content').innerHTML = `<div class="empty-state" style="height:250px"><div class="empty-sub">No active signals for this building.</div></div>`;
+    return;
+  }
+  document.getElementById('bldg-signals-content').innerHTML = `
+    <table style="width:100%"><thead><tr>
+      <th>Unit</th><th>Signal Type</th><th>Strength</th><th>Tenant</th><th>Scope</th><th>Est. Sale Window</th>
+    </tr></thead><tbody>
+    ${signals.map(r => `<tr>
+      <td class="mono">${r.unit || '—'}</td>
+      <td>${signalTypeChip(r.signal_type)}</td>
+      <td>${sigBar(r.signal_strength)}</td>
+      <td style="color:${r.tenant_name?'var(--text)':'var(--text3)'}; font-weight:${r.tenant_name?'500':'400'}">${r.tenant_name || '—'}</td>
+      <td>${fmtScopeTier(r.scope_tier)}</td>
+      <td class="mono" style="font-size:11px">${r.estimated_sale_window || '—'}</td>
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function renderBldgRenos(renos) {
+  if (!renos.length) {
+    document.getElementById('bldg-reno-content').innerHTML = `<div class="empty-state" style="height:250px"><div class="empty-sub">No renovation history found.</div></div>`;
+    return;
+  }
+  document.getElementById('bldg-reno-content').innerHTML = `
+    <table><thead><tr>
+      <th>Job #</th><th>Scope</th><th>Tier</th><th>Tenant</th><th>Architect</th><th>GC</th><th>Cost</th><th>Status</th><th>Filed</th><th>Completed</th>
+    </tr></thead><tbody>
+    ${renos.map(r => `<tr>
+      <td class="mono" style="font-size:10px">${r.job_no || '—'}</td>
+      <td style="font-size:11px;max-width:180px;white-space:normal">${r.scope_narrative || r.work_type || '—'}</td>
+      <td>${fmtScopeTier(r.scope_tier)}</td>
+      <td style="color:${r.tenant_name_raw?'var(--text)':'var(--text3)'}; font-size:11px">${r.tenant_name_raw || '—'}</td>
+      <td class="mono" style="font-size:10px">${r.architect_name_raw || '—'}</td>
+      <td class="mono" style="font-size:10px">${r.gc_name_raw || '—'}</td>
+      <td class="mono" style="font-size:11px">${fmtPrice(r.declared_cost_usd)}</td>
+      <td><span class="chip ${r.permit_status === 'signed_off' ? 'green' : r.permit_status === 'open' ? 'amber' : 'gray'}">${r.permit_status || '—'}</span></td>
+      <td class="mono" style="font-size:10px">${fmtDate(r.filed_date)}</td>
+      <td class="mono" style="font-size:10px">${fmtDate(r.completed_date)}</td>
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function renderBldgSales(sales) {
+  if (!sales.length) {
+    document.getElementById('bldg-sales-content').innerHTML = `<div class="empty-state" style="height:250px"><div class="empty-sub">No sales history found.</div></div>`;
+    return;
+  }
+  document.getElementById('bldg-sales-content').innerHTML = `
+    <table><thead><tr>
+      <th>Date</th><th>Unit</th><th>Price</th><th>Tier</th><th>Buyer</th><th>Seller</th><th>Type</th>
+    </tr></thead><tbody>
+    ${sales.map(r => `<tr>
+      <td class="mono" style="font-size:11px">${fmtDate(r.sale_date)}</td>
+      <td class="mono">${r.unit || '—'}</td>
+      <td class="mono" style="color:var(--text); font-weight:500">${fmtPrice(r.sale_price)}</td>
+      <td>${fmtPriceTier(r.price_tier)}</td>
+      <td style="font-size:11px">${r.buyer_name || '—'}</td>
+      <td style="font-size:11px">${r.seller_name || '—'}</td>
+      <td style="font-size:10px; color:var(--text3)">${r.deed_type || '—'}</td>
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function renderBldgEntities(profile) {
+  const entities = profile.associated_entities || [];
+  if (!entities.length) {
+    document.getElementById('bldg-entities-content').innerHTML = `<div class="empty-state" style="height:250px"><div class="empty-sub">No entity data stored for this building.</div></div>`;
+    return;
+  }
+  document.getElementById('bldg-entities-content').innerHTML = `
+    <div style="padding:12px 16px">
+    ${entities.map(e => `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--border)">
+      <div style="flex:1;font-size:12px;color:var(--text)">${e.name || '—'}</div>
+      ${entityTypeBadge(e.type)}
+      ${e.performance_tier ? fmtPerfTier(e.performance_tier) : ''}
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono)">${e.job_count ? e.job_count + ' jobs' : ''}</div>
+    </div>`).join('')}
+    </div>`;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 3: FLIPS */
+async function loadFlips() {
+  document.getElementById('flips-skeleton').innerHTML = skeletonRows(8);
+  document.getElementById('flips-table').style.display = 'none';
+  document.getElementById('flips-empty').style.display = 'none';
+  document.getElementById('flips-error').innerHTML = '';
+  try {
+    const data = await sbFetch('res_flip_chains?order=created_at.desc&limit=100&select=*');
+    flipsData = data;
+    document.getElementById('flips-skeleton').innerHTML = '';
+    computeFlipStats(data);
+    applyFlipFilters();
+  } catch(e) {
+    document.getElementById('flips-skeleton').innerHTML = '';
+    document.getElementById('flips-error').innerHTML = `<div class="error-msg">Failed to load flip chains: ${e.message}</div>`;
+  }
+}
+
+function computeFlipStats(data) {
+  const complete = data.filter(r => r.chain_status === 'complete');
+  document.getElementById('flip-stat-complete').textContent = complete.length;
+  const rois = complete.map(r => r.roi_pct).filter(n => n !== null && n !== undefined);
+  const holds = complete.map(r => r.hold_days).filter(n => n !== null && n !== undefined);
+  const costs = data.map(r => r.renovation_cost).filter(n => n !== null && n !== undefined);
+  const median = arr => { if (!arr.length) return null; const s = [...arr].sort((a,b)=>a-b); return s[Math.floor(s.length/2)]; };
+  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+  const medRoi = median(rois);
+  document.getElementById('flip-stat-roi').innerHTML = medRoi !== null ? fmtROI(medRoi) : '—';
+  const medHold = median(holds);
+  document.getElementById('flip-stat-hold').textContent = medHold !== null ? medHold + 'd' : '—';
+  const avgCost = avg(costs);
+  document.getElementById('flip-stat-cost').textContent = avgCost !== null ? fmtPrice(Math.round(avgCost)) : '—';
+  document.getElementById('flips-count').textContent = data.length + ' chains';
+}
+
+function applyFlipFilters() {
+  const status  = document.getElementById('flip-status').value;
+  const tier    = document.getElementById('flip-tier').value;
+  const borough = document.getElementById('flip-borough').value;
+  const sort    = document.getElementById('flip-sort').value;
+  let filtered  = flipsData.filter(r => {
+    if (status  && r.chain_status !== status) return false;
+    if (tier    && r.price_tier !== tier) return false;
+    if (borough && r.borough !== borough) return false;
+    return true;
+  });
+  const sortMap = { roi: 'roi_pct', hold: 'hold_days', sale_price: 'sale_price', buy_date: 'buy_date' };
+  const col = sortMap[sort] || 'roi_pct';
+  filtered.sort((a, b) => {
+    let av = a[col], bv = b[col];
+    if (av === null || av === undefined) av = col === 'buy_date' ? '' : -Infinity;
+    if (bv === null || bv === undefined) bv = col === 'buy_date' ? '' : -Infinity;
+    return av < bv ? 1 : av > bv ? -1 : 0;
+  });
+  renderFlips(filtered);
+}
+
+function renderFlips(rows) {
+  const tbody = document.getElementById('flips-tbody');
+  const table = document.getElementById('flips-table');
+  const empty = document.getElementById('flips-empty');
+  if (!rows.length) {
+    table.style.display = 'none';
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+  table.style.display = '';
+  tbody.innerHTML = rows.map((r, i) => `<tr onclick="toggleFlipExpand(${i}, this)" data-idx="${i}">
+    <td class="addr">${r.address || '—'}</td>
+    <td class="mono">${r.unit || ''}</td>
+    <td style="font-size:11px">${r.buyer_name || '—'}</td>
+    <td class="mono" style="color:var(--text)">${fmtPrice(r.buy_price)}</td>
+    <td class="mono" style="font-size:11px">${fmtDate(r.buy_date)}</td>
+    <td>${fmtScopeTier(r.scope_tier)}</td>
+    <td class="mono">${fmtPrice(r.renovation_cost)}</td>
+    <td class="mono" style="font-size:10px">${r.architect_name || '—'}</td>
+    <td>${flipStatusChip(r.chain_status)}</td>
+    <td class="mono" style="color:var(--text); font-weight:500">${fmtPrice(r.sale_price)}</td>
+    <td>${r.roi_pct !== null && r.roi_pct !== undefined ? fmtROI(r.roi_pct) : '<span style="color:var(--text3)">—</span>'}</td>
+    <td class="mono">${r.hold_days !== null ? r.hold_days + 'd' : '—'}</td>
+  </tr>`).join('');
+}
+
+function toggleFlipExpand(idx, tr) {
+  const existing = document.getElementById('flip-expand-row');
+  if (existing) {
+    existing.remove();
+    if (expandedFlipRow === tr) { expandedFlipRow = null; return; }
+  }
+  expandedFlipRow = tr;
+  // Find the actual row from displayed rows based on position
+  const allRows = document.querySelectorAll('#flips-tbody tr:not(.expand-row)');
+  let r = null;
+  allRows.forEach((row, i) => { if (row === tr) r = flipsData[parseInt(tr.dataset.idx)]; });
+  if (!r) return;
+
+  const luxury = (r.luxury_brands_found || []).join(', ') || 'None identified';
+  const nodes = [
+    { label: 'BUY', date: r.buy_date },
+    { label: 'PERMIT', date: r.permit_filed_date },
+    { label: 'SIGN-OFF', date: r.signoff_date },
+    { label: 'SALE', date: r.sale_date },
+  ];
+  let tlHtml = '<div class="flip-timeline">';
+  nodes.forEach((node, i) => {
+    const hasDate = !!node.date;
+    tlHtml += `<div class="tl-node">
+      <div class="tl-dot" style="${hasDate ? '' : 'background:var(--border2);border-color:var(--border2)'}"></div>
+      <div class="tl-label">${node.label}</div>
+      <div class="tl-date">${fmtDate(node.date)}</div>
+    </div>`;
+    if (i < nodes.length - 1) {
+      tlHtml += `<div class="tl-line${hasDate ? ' done' : ''}"></div>`;
+    }
+  });
+  tlHtml += '</div>';
+
+  tr.insertAdjacentHTML('afterend', `<tr id="flip-expand-row" class="expand-row">
+    <td colspan="12">
+      <div class="expand-inner">
+        ${tlHtml}
+        <div class="expand-grid" style="margin-top:12px">
+          <div class="expand-field">
+            <div class="expand-field-label">Buyer</div>
+            <div class="expand-field-val prominent">${r.buyer_name || '—'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Net Profit</div>
+            <div class="expand-field-val">${fmtPrice(r.net_profit)}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Luxury Brands</div>
+            <div class="expand-field-val" style="color:var(--gold)">${luxury}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Seller (at purchase)</div>
+            <div class="expand-field-val">${r.seller_name || '—'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Borough / Neighborhood</div>
+            <div class="expand-field-val">${[r.borough, r.neighborhood].filter(Boolean).join(' / ') || '—'}</div>
+          </div>
+          <div class="expand-field">
+            <div class="expand-field-label">Job Number</div>
+            <div class="expand-field-val mono">${r.job_number || '—'}</div>
+          </div>
+        </div>
+        ${r.scope_narrative ? `<div class="expand-narrative">${r.scope_narrative}</div>` : ''}
+      </div>
+    </td>
+  </tr>`);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 4: ENTITIES */
+async function loadEntities() {
+  try {
+    const data = await sbFetch('res_entity_profiles?limit=40&order=total_jobs.desc.nullslast&select=*');
+    renderEntityCards(data);
+  } catch(e) {
+    document.getElementById('entities-error').innerHTML = `<div class="error-msg">Failed to load entities: ${e.message}</div>`;
+  }
+}
+
+function debounceEntitySearch() {
+  clearTimeout(entitySearchTimer);
+  entitySearchTimer = setTimeout(() => {
+    const q = document.getElementById('entity-search').value.trim();
+    searchEntities(q);
+  }, 300);
+}
+
+async function searchEntities(q) {
+  document.getElementById('entities-skeleton').innerHTML = skeletonRows(4);
+  document.getElementById('entity-grid').innerHTML = '';
+  document.getElementById('entities-empty').style.display = 'none';
+  document.getElementById('entities-error').innerHTML = '';
+  try {
+    let path;
+    if (q) {
+      path = `res_entity_profiles?name=ilike.*${encodeURIComponent(q)}*&limit=40&select=*`;
+    } else {
+      path = 'res_entity_profiles?limit=40&order=total_jobs.desc.nullslast&select=*';
+    }
+    const data = await sbFetch(path);
+    document.getElementById('entities-skeleton').innerHTML = '';
+    renderEntityCards(data);
+  } catch(e) {
+    document.getElementById('entities-skeleton').innerHTML = '';
+    document.getElementById('entities-error').innerHTML = `<div class="error-msg">Search error: ${e.message}</div>`;
+  }
+}
+
+function renderEntityCards(rows) {
+  const grid = document.getElementById('entity-grid');
+  const empty = document.getElementById('entities-empty');
+  if (!rows.length) {
+    grid.innerHTML = '';
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = rows.map((r, i) => {
+    const brands = (r.signature_brands || []).slice(0,3).map(b => `<span class="brand-tag">${b}</span>`).join('');
+    const supBadge = r.can_supersede_permits ? `<span class="chip cyan">CAN SUPERSEDE</span>` : '';
+    let statHtml = '';
+    if (r.entity_type === 'architect' || r.entity_type === 'expeditor') {
+      statHtml = `<div class="entity-stat">Jobs <span>${r.total_jobs || 0}</span></div>
+        <div class="entity-stat">Median Approval <span>${r.median_approval_days != null ? r.median_approval_days + 'd' : '—'}</span></div>`;
+    } else if (r.entity_type === 'investor' || r.entity_type === 'flipper') {
+      statHtml = `<div class="entity-stat">Flips <span>${r.completed_flip_count || 0}</span></div>
+        <div class="entity-stat">Median ROI <span style="color:var(--green)">${r.median_roi_pct != null ? r.median_roi_pct.toFixed(1) + '%' : '—'}</span></div>`;
+    } else {
+      statHtml = `<div class="entity-stat">Jobs <span>${r.total_jobs || 0}</span></div>`;
+    }
+    return `<div class="entity-card" onclick="showEntityProfile(${i})" data-eidx="${i}">
+      <div class="entity-card-name">${r.name || '—'}</div>
+      <div class="entity-card-badges">
+        ${entityTypeBadge(r.entity_type)}
+        ${r.performance_tier ? `<span class="chip ${r.performance_tier === 'A' ? 'green' : r.performance_tier === 'B' ? 'blue' : r.performance_tier === 'C' ? 'amber' : 'red'}">${r.performance_tier}</span>` : ''}
+        ${supBadge}
+      </div>
+      <div class="entity-card-stats">${statHtml}</div>
+      ${brands ? `<div class="entity-brands">${brands}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Store rows for profile access
+  window._entityRows = rows;
+}
+
+function showEntityProfile(idx) {
+  const rows = window._entityRows || [];
+  const r = rows[idx];
+  if (!r) return;
+
+  document.querySelectorAll('.entity-card').forEach((c, i) => {
+    c.classList.toggle('selected', i === idx);
+  });
+
+  const panel = document.getElementById('entity-profile');
+  panel.style.display = 'block';
+  document.getElementById('profile-name').textContent = r.name || '—';
+
+  const badges = [entityTypeBadge(r.entity_type)];
+  if (r.performance_tier) {
+    const cls = { A:'green', B:'blue', C:'amber', D:'red' }[r.performance_tier] || 'gray';
+    badges.push(`<span class="chip ${cls}">${r.performance_tier}</span>`);
+  }
+  if (r.can_supersede_permits) badges.push(`<span class="chip cyan">CAN SUPERSEDE</span>`);
+  document.getElementById('profile-badges').innerHTML = badges.join('');
+
+  let bodyHtml = '';
+  const et = (r.entity_type || '').toLowerCase();
+
+  if (et === 'architect' || et === 'expeditor') {
+    bodyHtml += `<div class="profile-section">
+      <div class="profile-section-label">Performance Stats</div>
+      <div class="profile-stat-grid">
+        <div class="profile-stat"><div class="profile-stat-label">Total Jobs</div><div class="profile-stat-val">${r.total_jobs || 0}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Median Approval</div><div class="profile-stat-val">${r.median_approval_days != null ? r.median_approval_days + 'd' : '—'}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Avg Objections</div><div class="profile-stat-val">${r.avg_objections_per_job != null ? r.avg_objections_per_job.toFixed(1) : '—'}</div></div>
+        ${r.can_supersede_permits ? `<div class="profile-stat"><div class="profile-stat-label">Avg Supersede Days</div><div class="profile-stat-val" style="color:var(--amber)">${r.avg_supersede_days != null ? r.avg_supersede_days + 'd' : '—'}</div></div>` : ''}
+      </div>
+    </div>`;
+    if (r.can_supersede_permits && r.superseder_boroughs) {
+      bodyHtml += `<div class="profile-section">
+        <div class="profile-section-label">Superseder Boroughs</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${(r.superseder_boroughs||[]).map(b=>`<span class="chip gray">${b}</span>`).join('')}</div>
+      </div>`;
+    }
+    if ((r.signature_brands||[]).length) {
+      bodyHtml += `<div class="profile-section">
+        <div class="profile-section-label">Signature Brands</div>
+        <div class="entity-brands">${r.signature_brands.map(b=>`<span class="brand-tag">${b}</span>`).join('')}</div>
+      </div>`;
+    }
+    if ((r.frequent_collaborators||[]).length) {
+      bodyHtml += `<div class="profile-section">
+        <div class="profile-section-label">Frequent Collaborators</div>
+        <div class="profile-list">${r.frequent_collaborators.map(c=>`<div class="profile-list-item">${c}</div>`).join('')}</div>
+      </div>`;
+    }
+    if ((r.tier_distribution||null)) {
+      const td = r.tier_distribution;
+      const total = Object.values(td).reduce((a,b)=>a+b,0) || 1;
+      const luxPct = Math.round(((td.luxury||0)/total)*100);
+      const midPct = Math.round(((td.mid||0)/total)*100);
+      const basPct = 100 - luxPct - midPct;
+      const gradient = `conic-gradient(var(--gold) ${luxPct*3.6}deg, #60a5fa ${luxPct*3.6}deg ${(luxPct+midPct)*3.6}deg, var(--text3) ${(luxPct+midPct)*3.6}deg)`;
+      bodyHtml += `<div class="profile-section">
+        <div class="profile-section-label">Tier Distribution</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="donut" style="background:${gradient}"><div class="donut-inner">${luxPct}%</div></div>
+          <div style="font-size:11px;line-height:1.9">
+            <div><span style="color:var(--gold)">Luxury</span>: ${luxPct}%</div>
+            <div><span style="color:#60a5fa">Mid</span>: ${midPct}%</div>
+            <div><span style="color:var(--text3)">Basic</span>: ${basPct}%</div>
+          </div>
+        </div>
+      </div>`;
+    }
+  } else if (et === 'contractor' || et === 'gc') {
+    bodyHtml += `<div class="profile-section">
+      <div class="profile-section-label">Performance Stats</div>
+      <div class="profile-stat-grid">
+        <div class="profile-stat"><div class="profile-stat-label">Total Jobs</div><div class="profile-stat-val">${r.total_jobs || 0}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Stop Work Rate</div><div class="profile-stat-val" style="color:var(--red)">${r.stop_work_rate != null ? r.stop_work_rate.toFixed(1)+'%' : '—'}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">ECB Violation Rate</div><div class="profile-stat-val" style="color:var(--amber)">${r.ecb_violation_rate != null ? r.ecb_violation_rate.toFixed(1)+'%' : '—'}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Avg Cost/sqft</div><div class="profile-stat-val">${r.avg_cost_per_sqft != null ? '$'+r.avg_cost_per_sqft.toFixed(0) : '—'}</div></div>
+      </div>
+    </div>`;
+  } else if (et === 'investor' || et === 'flipper') {
+    bodyHtml += `<div class="profile-section">
+      <div class="profile-section-label">Flip Performance</div>
+      <div class="profile-stat-grid">
+        <div class="profile-stat"><div class="profile-stat-label">Completed Flips</div><div class="profile-stat-val">${r.completed_flip_count || 0}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Active Flips</div><div class="profile-stat-val">${r.active_flip_count || 0}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Median ROI</div><div class="profile-stat-val" style="color:var(--green)">${r.median_roi_pct != null ? r.median_roi_pct.toFixed(1)+'%' : '—'}</div></div>
+        <div class="profile-stat"><div class="profile-stat-label">Median Hold</div><div class="profile-stat-val">${r.median_hold_days != null ? r.median_hold_days+'d' : '—'}</div></div>
+      </div>
+    </div>`;
+    if ((r.typical_neighborhoods||[]).length) {
+      bodyHtml += `<div class="profile-section">
+        <div class="profile-section-label">Typical Neighborhoods</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${r.typical_neighborhoods.map(n=>`<span class="chip gray">${n}</span>`).join('')}</div>
+      </div>`;
+    }
+  }
+
+  document.getElementById('profile-body').innerHTML = bodyHtml || '<div style="padding:16px;font-size:12px;color:var(--text3)">No additional profile data available.</div>';
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ VIEW 5: PERMITS */
+async function loadPermits(query) {
+  if (!query) return;
+  const isNumeric = /^\d+$/.test(query.trim());
+  document.getElementById('permits-placeholder').style.display = 'none';
+  document.getElementById('permits-list').innerHTML = '';
+  document.getElementById('permits-skeleton').innerHTML = skeletonRows(4);
+  document.getElementById('permits-error').innerHTML = '';
+  document.getElementById('permits-count').textContent = '';
+
+  try {
+    let binToUse = query.trim();
+    if (!isNumeric) {
+      const profiles = await sbFetch(`res_building_profiles?address=ilike.*${encodeURIComponent(query.trim())}*&limit=1&select=bin,address`);
+      if (!profiles.length) {
+        document.getElementById('permits-skeleton').innerHTML = '';
+        document.getElementById('permits-error').innerHTML = `<div class="error-msg">No building found for "${query}". Try a BIN number directly.</div>`;
+        return;
+      }
+      binToUse = profiles[0].bin;
+    }
+
+    const data = await sbFetch(`res_renovation_events?bin=eq.${binToUse}&permit_status=in.(open,expired)&order=filed_date.asc&select=*`);
+    document.getElementById('permits-skeleton').innerHTML = '';
+    document.getElementById('permits-count').textContent = data.length + ' open/expired permit' + (data.length !== 1 ? 's' : '');
+
+    if (!data.length) {
+      document.getElementById('permits-list').innerHTML = `<div class="empty-state" style="height:300px">
+        <div class="empty-icon">—</div>
+        <div class="empty-title">No open or expired permits</div>
+        <div class="empty-sub">This building has no open or expired permits on record. Clear to proceed.</div>
+      </div>`;
+      return;
+    }
+
+    renderPermitCards(data, binToUse);
+  } catch(e) {
+    document.getElementById('permits-skeleton').innerHTML = '';
+    document.getElementById('permits-error').innerHTML = `<div class="error-msg">Error loading permits: ${e.message}</div>`;
+  }
+}
+
+function renderPermitCards(permits, bin) {
+  const list = document.getElementById('permits-list');
+  list.innerHTML = permits.map((r, i) => {
+    const age = daysSince(r.filed_date);
+    const isStale = age !== null && age > 365;
+    return `<div class="permit-card ${isStale ? 'stale-card' : ''}">
+      <div class="permit-header">
+        <span class="permit-job">${r.job_number || '—'}</span>
+        <span class="permit-scope">${r.scope_description || r.work_type || '—'}</span>
+        ${isStale ? '<span class="chip stale">STALE</span>' : ''}
+        <span class="chip ${r.permit_status === 'expired' ? 'red' : 'amber'}">${(r.permit_status||'').toUpperCase()}</span>
+        <span class="permit-age">${age !== null ? age + ' days open' : ''}</span>
+      </div>
+      <div class="permit-body">
+        <div class="permit-field">
+          <div class="permit-field-label">Filed</div>
+          <div class="permit-field-val">${fmtDate(r.filed_date)}</div>
+        </div>
+        <div class="permit-field">
+          <div class="permit-field-label">Work Type</div>
+          <div class="permit-field-val">${r.work_type || '—'}</div>
+        </div>
+        <div class="permit-field">
+          <div class="permit-field-label">Architect</div>
+          <div class="permit-field-val">${r.architect_name || '—'}</div>
+        </div>
+        <div class="permit-field">
+          <div class="permit-field-label">Scope Tier</div>
+          <div class="permit-field-val">${r.scope_tier || '—'}</div>
+        </div>
+        <div class="permit-field">
+          <div class="permit-field-label">Declared Cost</div>
+          <div class="permit-field-val">${fmtPrice(r.declared_cost_usd)}</div>
+        </div>
+        <div class="permit-field">
+          <div class="permit-field-label">Borough</div>
+          <div class="permit-field-val">${r.borough || '—'}</div>
+        </div>
+      </div>
+      ${isStale ? `<button class="superseder-btn" onclick="findSuperseders(${i}, '${r.borough || ''}', '${r.job_number || ''}')">Find Superseder for This Permit</button>
+      <div class="superseder-list" id="superseder-list-${i}"></div>` : ''}
+    </div>`;
+  }).join('');
+
+  window._permitData = permits;
+}
+
+async function findSuperseders(idx, borough, jobNumber) {
+  const listEl = document.getElementById('superseder-list-' + idx);
+  listEl.innerHTML = `<div class="skel-row"><div class="skel" style="width:200px;height:12px"></div></div>`;
+
+  try {
+    // First try: superseder_options on the specific signal for this job
+    let superseders = [];
+    if (jobNumber) {
+      const signals = await sbFetch(`res_listing_signals?job_no=eq.${encodeURIComponent(jobNumber)}&limit=1&select=superseder_options`).catch(()=>[]);
+      if (signals.length && signals[0].superseder_options) {
+        superseders = signals[0].superseder_options;
+      }
+    }
+    // Fallback: query entity profiles
+    if (!superseders.length) {
+      const enc = encodeURIComponent(borough);
+      const profiles = await sbFetch(`res_entity_profiles?can_supersede_permits=eq.true&superseder_boroughs=cs.["${enc}"]&order=avg_supersede_days.asc.nullslast&limit=5&select=*`).catch(()=>[]);
+      superseders = profiles.map(p => ({
+        name: p.name,
+        firm: p.firm_name || '',
+        avg_supersede_days: p.avg_supersede_days,
+        performance_tier: p.performance_tier,
+        borough_specialty: (p.superseder_boroughs||[]).join(', '),
+      }));
+    }
+
+    if (!superseders.length) {
+      listEl.innerHTML = `<div style="padding:8px 10px;font-size:11px;color:var(--text3)">No qualified superseders found for ${borough}. Contact BuildNYC for manual sourcing.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = superseders.map(s => `<div class="superseder-item">
+      <div>
+        <div class="superseder-name">${s.name || '—'}</div>
+        ${s.firm ? `<div style="font-size:10px;color:var(--text3)">${s.firm}</div>` : ''}
+        ${s.borough_specialty ? `<div style="font-size:10px;color:var(--text3)">${s.borough_specialty}</div>` : ''}
+      </div>
+      ${s.performance_tier ? `<span class="chip ${s.performance_tier === 'A' ? 'green' : s.performance_tier === 'B' ? 'blue' : s.performance_tier === 'C' ? 'amber' : 'red'}">${s.performance_tier}</span>` : ''}
+      <span class="superseder-days">${s.avg_supersede_days != null ? s.avg_supersede_days + 'd avg' : '—'}</span>
+    </div>`).join('');
+  } catch(e) {
+    listEl.innerHTML = `<div style="padding:8px 10px;font-size:11px;color:var(--red)">Error: ${e.message}</div>`;
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ SIDEBAR STATS */
+function updateSidebarStats(signals) {
+  const active = signals.filter(s => s.is_active).length;
+  document.getElementById('sbActiveSignals').textContent = active;
+  const now = new Date();
+  document.getElementById('sbUpdated').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadSidebarOpenFlips() {
+  try {
+    const data = await sbFetch('res_flip_chains?chain_status=in.(in_progress,post_reno)&select=id');
+    document.getElementById('sbOpenFlips').textContent = data.length;
+    document.getElementById('alertCount').textContent = Math.min(data.length, 99);
+  } catch(e) {
+    document.getElementById('sbOpenFlips').textContent = '—';
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ EXPORT */
+function handleExport() {
+  const view = currentView;
+  let csv = '';
+  if (view === 'signals') {
+    const hdr = 'Address,Unit,Signal Type,Signal Strength,Tenant,Architect,Scope,Sale Window,Price Low,Price High\n';
+    const rows = signalsData.map(r =>
+      [r.address, r.unit, r.signal_type, r.signal_strength, r.tenant_name, r.architect_name, r.scope_tier, r.estimated_sale_window, r.estimated_price_low, r.estimated_price_high]
+      .map(v => '"' + (v||'') + '"').join(',')
+    ).join('\n');
+    csv = hdr + rows;
+  } else if (view === 'flips') {
+    const hdr = 'Address,Unit,Buyer,Buy Price,Buy Date,Scope,Reno Cost,Architect,Status,Sale Price,ROI %,Hold Days\n';
+    const rows = flipsData.map(r =>
+      [r.address, r.unit, r.buyer_name, r.buy_price, r.buy_date, r.scope_tier, r.renovation_cost, r.architect_name, r.chain_status, r.sale_price, r.roi_pct, r.hold_days]
+      .map(v => '"' + (v||'') + '"').join(',')
+    ).join('\n');
+    csv = hdr + rows;
+  } else {
+    alert('Export available for Signals and Flips views.');
+    return;
+  }
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `buildnyc_${view}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ MAP */
+let mapInstance = null;
+let mapCluster = null;
+
+function signalTypeLabel(t) {
+  const m = { permit_signed_off:'Signed Off', permit_near_completion:'Near Completion', repeat_flipper_active:'Repeat Flipper', tenant_vacated:'Tenant Vacated', known_flipper_filed:'Flipper Filed' };
+  return m[t] || t;
+}
+
+function initLeafletMap() {
+  if (mapInstance) return;
+  mapInstance = L.map('map', { center: [40.72, -73.95], zoom: 11, zoomControl: true });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© <a href="https://openstreetmap.org">OSM</a> © <a href="https://carto.com">CARTO</a>',
+    subdomains: 'abcd', maxZoom: 19
+  }).addTo(mapInstance);
+  mapCluster = L.markerClusterGroup({
+    maxClusterRadius: 50,
+    iconCreateFunction: c => L.divIcon({ html: `<div class="map-cluster">${c.getChildCount()}</div>`, className: '', iconSize: [32,32] })
+  });
+  mapInstance.addLayer(mapCluster);
+}
+
+async function loadMap() {
+  initLeafletMap();
+  // Small delay to let the map container render before fetching
+  await new Promise(r => setTimeout(r, 50));
+  mapInstance.invalidateSize();
+  await fetchMapSignals();
+}
+
+async function fetchMapSignals() {
+  const type    = document.getElementById('map-sig-type').value;
+  const borough = document.getElementById('map-borough').value;
+  let q = 'res_listing_signals?is_active=eq.true&latitude=not.is.null&limit=5000&select=id,address,latitude,longitude,signal_type,signal_strength,tenant_name,architect_name,scope_tier,bbl,borough,neighborhood,predicted_list_date_low,predicted_list_date_high';
+  if (type)    q += `&signal_type=eq.${encodeURIComponent(type)}`;
+  if (borough) q += `&borough=eq.${encodeURIComponent(borough)}`;
+  try {
+    const data = await sbFetch(q);
+    renderMapMarkers(data);
+  } catch(e) { console.error('Map load error:', e); }
+}
+
+function renderMapMarkers(signals) {
+  mapCluster.clearLayers();
+  document.getElementById('map-count').textContent = signals.length.toLocaleString() + ' signals';
+  const typeColor = { permit_signed_off: '#34d399', permit_near_completion: '#fbbf24' };
+  signals.forEach(r => {
+    if (!r.latitude || !r.longitude) return;
+    const color = typeColor[r.signal_type] || '#7a7a96';
+    const marker = L.circleMarker([parseFloat(r.latitude), parseFloat(r.longitude)], {
+      radius: 5, fillColor: color, color: 'rgba(0,0,0,.3)',
+      weight: 1, opacity: 1, fillOpacity: 0.8
+    });
+    const lo = fmtDateShort(r.predicted_list_date_low);
+    const hi = fmtDateShort(r.predicted_list_date_high);
+    const win = lo && hi ? lo + ' – ' + hi : lo || '—';
+    const rows = [
+      r.tenant_name    ? `<div class="map-popup-row"><span>Tenant</span>${r.tenant_name}</div>` : '',
+      r.architect_name ? `<div class="map-popup-row"><span>Architect</span>${r.architect_name}</div>` : '',
+      r.scope_tier && r.scope_tier !== 'unknown' ? `<div class="map-popup-row"><span>Scope</span>${r.scope_tier}</div>` : '',
+      `<div class="map-popup-row"><span>Strength</span>${r.signal_strength || 0}/100</div>`,
+      `<div class="map-popup-row"><span>Est. Listing</span>${win}</div>`,
+    ].filter(Boolean).join('');
+    marker.bindPopup(`<div class="map-popup">
+      <div class="map-popup-addr">${r.address || '—'}</div>
+      <div class="map-popup-badge" style="background:${color}20;border:1px solid ${color}50;color:${color}">${signalTypeLabel(r.signal_type)}</div>
+      ${rows}
+      <button class="map-popup-btn" onclick="window.dispatchEvent(new CustomEvent('mapSignalClick',{detail:${JSON.stringify({bbl:r.bbl,address:r.address})}}))">View Building</button>
+    </div>`, { maxWidth: 240 });
+    mapCluster.addLayer(marker);
+  });
+}
+
+function applyMapFilters() { fetchMapSignals(); }
+
+function copyEmbedCode() {
+  const type    = document.getElementById('map-sig-type').value;
+  const borough = document.getElementById('map-borough').value;
+  const base    = window.location.origin + window.location.pathname;
+  let params = '?view=map&embed=1';
+  if (type)    params += '&type='    + encodeURIComponent(type);
+  if (borough) params += '&borough=' + encodeURIComponent(borough);
+  const code = `<iframe src="${base + params}" width="100%" height="520" frameborder="0" style="border-radius:8px;border:1px solid #222238" allowfullscreen></iframe>`;
+  navigator.clipboard.writeText(code).then(() => {
+    const toast = document.createElement('div');
+    toast.className = 'embed-toast';
+    toast.textContent = '✓ Embed code copied to clipboard';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2500);
+  });
+}
+
+window.addEventListener('mapSignalClick', e => {
+  const { address } = e.detail;
+  document.getElementById('globalSearch').value = address;
+  switchView('building');
+  loadBuilding(address);
+});
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ PIPELINE */
+const PIPELINE_STAGES = [
+  { id:'new',           label:'New',           color:'#6366f1' },
+  { id:'outreach',      label:'Outreach',       color:'#22d3ee' },
+  { id:'in_discussion', label:'In Discussion',  color:'#fbbf24' },
+  { id:'under_contract',label:'Under Contract', color:'#a78bfa' },
+  { id:'closed_won',    label:'Won',            color:'#34d399' },
+  { id:'closed_lost',   label:'Lost',           color:'#f87171' },
+];
+const CHECKLIST_ITEMS = [
+  { key:'listing_checked',   label:'Check listing status (StreetEasy)' },
+  { key:'owner_found',       label:'Owner / entity identified' },
+  { key:'permits_reviewed',  label:'Open permits reviewed' },
+  { key:'contact_found',     label:'Contact information found' },
+  { key:'outreach_sent',     label:'Outreach sent' },
+  { key:'superseder_found',  label:'Superseder identified (if needed)' },
+];
+
+let pipelineDeals = [];
+let currentDeal = null;
+let dragDealId = null;
+
+async function loadPipeline() {
+  try {
+    const data = await sbFetch('res_deals?order=updated_at.desc&select=*');
+    pipelineDeals = data;
+    renderPipeline();
+    updatePipelineBadge();
+  } catch(e) {
+    console.error('Pipeline load error:', e);
+  }
+}
+
+function updatePipelineBadge() {
+  const active = pipelineDeals.filter(d => !['closed_won','closed_lost'].includes(d.stage)).length;
+  const badge = document.getElementById('pipeline-badge');
+  if (active > 0) { badge.style.display = ''; badge.textContent = active; }
+  else badge.style.display = 'none';
+  document.getElementById('pipeline-count').textContent = pipelineDeals.length + ' deals';
+}
+
+function renderPipeline() {
+  const board = document.getElementById('pipeline-board');
+  board.innerHTML = PIPELINE_STAGES.map(stage => {
+    const cards = pipelineDeals.filter(d => d.stage === stage.id);
+    return `<div class="pipeline-col" id="col-${stage.id}"
+        ondragover="event.preventDefault();this.querySelector('.pipeline-cards').classList.add('drag-over')"
+        ondragleave="this.querySelector('.pipeline-cards').classList.remove('drag-over')"
+        ondrop="dropDeal(event,'${stage.id}')">
+      <div class="pipeline-col-header">
+        <span class="pipeline-col-dot" style="background:${stage.color}"></span>
+        <span class="pipeline-col-name">${stage.label}</span>
+        <span class="pipeline-col-count">${cards.length}</span>
+      </div>
+      <div class="pipeline-cards" id="cards-${stage.id}">
+        ${cards.map(d => renderDealCard(d)).join('')}
+      </div>
+      <button class="pipeline-add-btn" onclick="quickAddDeal('${stage.id}')">+ Add deal</button>
+    </div>`;
+  }).join('');
+}
+
+function renderDealCard(d) {
+  const cl = d.research_checklist || {};
+  const done = Object.values(cl).filter(Boolean).length;
+  const total = CHECKLIST_ITEMS.length;
+  const pct = Math.round((done/total)*100);
+  const pastDue = d.follow_up_date && new Date(d.follow_up_date) < new Date();
+  const priorityColor = d.priority === 'high' ? '#f87171' : d.priority === 'low' ? '#3e3e58' : '#6366f1';
+  const typeColor = { permit_signed_off:'#34d399', permit_near_completion:'#fbbf24' };
+  const stColor = typeColor[d.signal_type] || '#7a7a96';
+  return `<div class="deal-card" draggable="true"
+      style="border-left-color:${priorityColor}"
+      ondragstart="dragDeal(event,${d.id})"
+      onclick="openDeal(${d.id})">
+    <div class="deal-card-addr">${d.address || d.title || '—'}</div>
+    <div class="deal-card-meta">
+      ${d.signal_type ? `<span style="font-size:9px;padding:1px 5px;border-radius:3px;background:${stColor}20;color:${stColor};border:1px solid ${stColor}40;font-family:var(--mono);font-weight:700">${signalTypeLabel(d.signal_type)}</span>` : ''}
+      ${d.assignee ? `<span style="font-size:10px;color:var(--text3)">@${d.assignee}</span>` : ''}
+      ${d.follow_up_date ? `<span style="font-size:10px;color:${pastDue?'var(--red)':'var(--text3)'}">↻ ${fmtDate(d.follow_up_date)}</span>` : ''}
+    </div>
+    <div class="deal-card-progress">
+      <div style="height:100%;width:${pct}%;background:${pct===100?'#34d399':'#6366f1'};border-radius:2px;transition:width .3s"></div>
+    </div>
+    <div style="font-size:9px;color:var(--text3);margin-top:3px;font-family:var(--mono)">${done}/${total} research steps</div>
+  </div>`;
+}
+
+function dragDeal(e, id) {
+  dragDealId = id;
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function dropDeal(e, stage) {
+  e.preventDefault();
+  document.querySelectorAll('.pipeline-cards').forEach(c => c.classList.remove('drag-over'));
+  if (!dragDealId) return;
+  moveDealToStage(dragDealId, stage);
+  dragDealId = null;
+}
+
+async function moveDealToStage(id, stage) {
+  try {
+    await fetch(`${SB_URL}/rest/v1/res_deals?id=eq.${id}`, {
+      method:'PATCH', headers: {...headers, 'Prefer':'return=minimal'},
+      body: JSON.stringify({ stage, updated_at: new Date().toISOString() })
+    });
+    const deal = pipelineDeals.find(d => d.id === id);
+    if (deal) deal.stage = stage;
+    renderPipeline();
+    updatePipelineBadge();
+  } catch(e) { console.error('Move deal error:', e); }
+}
+
+async function quickAddDeal(stage) {
+  const address = prompt('Address or deal name:');
+  if (!address) return;
+  await createDeal({ address, stage, title: address });
+}
+
+async function addSignalToPipeline(signalId) {
+  const signal = signalsData.find(s => s.id === signalId);
+  if (!signal) return;
+  const existing = pipelineDeals.find(d => d.signal_id === signalId);
+  if (existing) {
+    showToast('Already in pipeline — opening deal');
+    openDeal(existing.id);
+    switchView('pipeline');
+    return;
+  }
+  await createDeal({
+    signal_id: signalId,
+    address: signal.address,
+    title: signal.address,
+    bbl: signal.bbl,
+    signal_type: signal.signal_type,
+    stage: 'new',
+  });
+  showToast('Added to pipeline');
+}
+
+async function createDeal(data) {
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/res_deals`, {
+      method:'POST', headers: {...headers, 'Prefer':'return=representation'},
+      body: JSON.stringify(data)
+    });
+    const rows = await res.json();
+    if (rows && rows.length) pipelineDeals.unshift(rows[0]);
+    renderPipeline();
+    updatePipelineBadge();
+    if (rows && rows.length) { openDeal(rows[0].id); switchView('pipeline'); }
+  } catch(e) { console.error('Create deal error:', e); }
+}
+
+function openDeal(id) {
+  const d = pipelineDeals.find(x => x.id === id);
+  if (!d) return;
+  currentDeal = d;
+  document.getElementById('drawer-title').textContent = d.address || d.title || 'Deal';
+  renderDrawerBody(d);
+  document.getElementById('deal-drawer').classList.add('open');
+  document.getElementById('drawer-overlay').style.display = 'block';
+}
+
+function closeDrawer() {
+  document.getElementById('deal-drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').style.display = 'none';
+  currentDeal = null;
+}
+
+function renderDrawerBody(d) {
+  const cl = d.research_checklist || {};
+  const notes = d.notes || [];
+  const stageOptions = PIPELINE_STAGES.map(s =>
+    `<option value="${s.id}" ${d.stage===s.id?'selected':''}>${s.label}</option>`
+  ).join('');
+  document.getElementById('drawer-body').innerHTML = `
+    <div class="drawer-section">
+      <div class="drawer-label">Stage</div>
+      <select class="filter-select" style="width:100%" onchange="patchDeal(${d.id},{stage:this.value})">
+        ${stageOptions}
+      </select>
+    </div>
+    <div class="drawer-section" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div>
+        <div class="drawer-label">Assignee</div>
+        <input type="text" class="filter-input" style="width:100%" value="${d.assignee||''}"
+          placeholder="Name..." onblur="patchDeal(${d.id},{assignee:this.value})" />
+      </div>
+      <div>
+        <div class="drawer-label">Follow-up Date</div>
+        <input type="date" class="filter-input" style="width:100%" value="${d.follow_up_date||''}"
+          onchange="patchDeal(${d.id},{follow_up_date:this.value||null})" />
+      </div>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-label">Priority</div>
+      <div style="display:flex;gap:6px">
+        ${['high','normal','low'].map(p => `<button onclick="patchDeal(${d.id},{priority:'${p}'})"
+          style="flex:1;padding:5px;font-size:10px;font-weight:700;border-radius:5px;cursor:pointer;font-family:var(--font);border:1px solid ${d.priority===p?'var(--aborder)':'var(--border2)'};background:${d.priority===p?'var(--adim)':'var(--sur2)'};color:${d.priority===p?'var(--accent2)':'var(--text3)'};transition:all .1s">
+          ${p.toUpperCase()}</button>`).join('')}
+      </div>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-label">Research Checklist</div>
+      ${CHECKLIST_ITEMS.map(item => `
+        <div class="checklist-item">
+          <input type="checkbox" id="cl-${item.key}-${d.id}" ${cl[item.key]?'checked':''}
+            onchange="toggleChecklist(${d.id},'${item.key}',this.checked)" />
+          <label for="cl-${item.key}-${d.id}" style="font-size:12px;color:${cl[item.key]?'var(--text3)':'var(--text2)'};${cl[item.key]?'text-decoration:line-through':''};cursor:pointer">
+            ${item.label}
+          </label>
+        </div>`).join('')}
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-label">Notes</div>
+      ${notes.length ? notes.map(n => `
+        <div class="note-item">
+          <div style="font-size:12px;color:var(--text2);line-height:1.5">${n.text}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:3px">${n.author ? n.author+' · ':''} ${fmtDate(n.ts)}</div>
+        </div>`).join('') : `<div style="font-size:11px;color:var(--text3);margin-bottom:8px">No notes yet.</div>`}
+      <textarea class="note-input" id="note-input-${d.id}" placeholder="Add a note..." rows="2"></textarea>
+      <button class="topbar-btn primary" style="width:100%;margin-top:6px;justify-content:center;display:flex"
+        onclick="addNote(${d.id})">Add Note</button>
+    </div>
+    <div class="drawer-section" style="padding-top:4px">
+      <button onclick="deleteDeal(${d.id})" style="width:100%;padding:7px;background:var(--redim);border:1px solid var(--reborder);border-radius:6px;color:var(--red);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font)">Delete Deal</button>
+    </div>`;
+}
+
+async function patchDeal(id, data) {
+  try {
+    await fetch(`${SB_URL}/rest/v1/res_deals?id=eq.${id}`, {
+      method:'PATCH', headers: {...headers, 'Prefer':'return=minimal'},
+      body: JSON.stringify({ ...data, updated_at: new Date().toISOString() })
+    });
+    const deal = pipelineDeals.find(d => d.id === id);
+    if (deal) Object.assign(deal, data);
+    renderPipeline();
+    updatePipelineBadge();
+    if (currentDeal && currentDeal.id === id) {
+      Object.assign(currentDeal, data);
+      renderDrawerBody(currentDeal);
+    }
+  } catch(e) { console.error('Patch deal error:', e); }
+}
+
+async function toggleChecklist(id, key, val) {
+  const deal = pipelineDeals.find(d => d.id === id);
+  if (!deal) return;
+  const cl = { ...(deal.research_checklist || {}), [key]: val };
+  await patchDeal(id, { research_checklist: cl });
+}
+
+async function addNote(id) {
+  const input = document.getElementById('note-input-' + id);
+  const text = (input?.value || '').trim();
+  if (!text) return;
+  const deal = pipelineDeals.find(d => d.id === id);
+  if (!deal) return;
+  const notes = [...(deal.notes || []), { text, ts: new Date().toISOString() }];
+  input.value = '';
+  await patchDeal(id, { notes });
+}
+
+async function deleteDeal(id) {
+  if (!confirm('Delete this deal?')) return;
+  try {
+    await fetch(`${SB_URL}/rest/v1/res_deals?id=eq.${id}`, { method:'DELETE', headers });
+    pipelineDeals = pipelineDeals.filter(d => d.id !== id);
+    closeDrawer();
+    renderPipeline();
+    updatePipelineBadge();
+  } catch(e) { console.error('Delete deal error:', e); }
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'embed-toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ALERTS */
+let alertRules = [];
+
+async function openAlertsModal() {
+  document.getElementById('alerts-modal').style.display = 'flex';
+  await loadAlertRules();
+}
+function closeAlertsModal() {
+  document.getElementById('alerts-modal').style.display = 'none';
+}
+
+async function loadAlertRules() {
+  try {
+    alertRules = await sbFetch('res_alert_rules?order=created_at.desc&select=*');
+    renderAlertRules();
+  } catch(e) {
+    document.getElementById('alert-rules-list').innerHTML = `<div style="font-size:12px;color:var(--red)">Error loading rules</div>`;
+  }
+}
+
+function renderAlertRules() {
+  const el = document.getElementById('alert-rules-list');
+  if (!alertRules.length) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:8px 0">No rules yet. Add one below to start monitoring signals.</div>`;
+    return;
+  }
+  el.innerHTML = alertRules.map(r => `
+    <div class="alert-rule-row">
+      <div style="flex:1">
+        <div style="font-size:12px;font-weight:600;color:var(--text)">${r.name}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px">
+          ${[r.signal_type||'Any type', r.borough||'Any borough', r.min_strength?'Min strength '+r.min_strength:'', r.scope_tier||''].filter(Boolean).join(' · ')}
+        </div>
+        ${r.match_count ? `<div style="font-size:10px;color:var(--green);margin-top:2px">${r.match_count} matching signals</div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button onclick="checkAlertRule(${r.id})" style="font-size:10px;padding:3px 8px;background:var(--adim);border:1px solid var(--aborder);border-radius:4px;color:var(--accent2);cursor:pointer;font-family:var(--font)">Check</button>
+        <button onclick="toggleAlertRule(${r.id},${!r.is_active})" style="font-size:10px;padding:3px 8px;background:${r.is_active?'var(--gredim)':'var(--sur3)'};border:1px solid ${r.is_active?'var(--greborder)':'var(--border2)'};border-radius:4px;color:${r.is_active?'var(--green)':'var(--text3)'};cursor:pointer;font-family:var(--font)">${r.is_active?'Active':'Paused'}</button>
+        <button onclick="deleteAlertRule(${r.id})" style="font-size:10px;padding:3px 8px;background:var(--redim);border:1px solid var(--reborder);border-radius:4px;color:var(--red);cursor:pointer;font-family:var(--font)">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+async function saveAlertRule() {
+  const name = document.getElementById('rule-name').value.trim();
+  if (!name) { alert('Give the rule a name.'); return; }
+  const rule = {
+    name,
+    signal_type: document.getElementById('rule-type').value || null,
+    borough: document.getElementById('rule-borough').value || null,
+    scope_tier: document.getElementById('rule-scope').value || null,
+    min_strength: parseInt(document.getElementById('rule-strength').value) || 0,
+  };
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/res_alert_rules`, {
+      method:'POST', headers: {...headers, 'Prefer':'return=representation'},
+      body: JSON.stringify(rule)
+    });
+    const rows = await res.json();
+    if (rows && rows.length) alertRules.unshift(rows[0]);
+    document.getElementById('rule-name').value = '';
+    renderAlertRules();
+    if (rows && rows.length) checkAlertRule(rows[0].id);
+  } catch(e) { console.error('Save alert error:', e); }
+}
+
+async function checkAlertRule(id) {
+  const rule = alertRules.find(r => r.id === id);
+  if (!rule) return;
+  let q = 'res_listing_signals?is_active=eq.true&select=id';
+  if (rule.signal_type)   q += `&signal_type=eq.${rule.signal_type}`;
+  if (rule.borough)       q += `&borough=eq.${encodeURIComponent(rule.borough)}`;
+  if (rule.scope_tier)    q += `&scope_tier=eq.${rule.scope_tier}`;
+  if (rule.min_strength)  q += `&signal_strength=gte.${rule.min_strength}`;
+  try {
+    const data = await sbFetch(q + '&limit=1000');
+    const count = data.length;
+    rule.match_count = count;
+    await fetch(`${SB_URL}/rest/v1/res_alert_rules?id=eq.${id}`, {
+      method:'PATCH', headers: {...headers, 'Prefer':'return=minimal'},
+      body: JSON.stringify({ match_count: count, last_checked_at: new Date().toISOString() })
+    });
+    renderAlertRules();
+  } catch(e) { console.error('Check alert error:', e); }
+}
+
+async function toggleAlertRule(id, active) {
+  await fetch(`${SB_URL}/rest/v1/res_alert_rules?id=eq.${id}`, {
+    method:'PATCH', headers: {...headers, 'Prefer':'return=minimal'},
+    body: JSON.stringify({ is_active: active })
+  });
+  const rule = alertRules.find(r => r.id === id);
+  if (rule) rule.is_active = active;
+  renderAlertRules();
+}
+
+async function deleteAlertRule(id) {
+  await fetch(`${SB_URL}/rest/v1/res_alert_rules?id=eq.${id}`, { method:'DELETE', headers });
+  alertRules = alertRules.filter(r => r.id !== id);
+  renderAlertRules();
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ INIT */
+document.addEventListener('DOMContentLoaded', () => {
+  // Embed mode + URL param routing
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('embed') === '1') document.body.classList.add('embed-mode');
+  const initView = params.get('view') || 'signals';
+  const initType = params.get('type') || '';
+  const initBorough = params.get('borough') || '';
+
+  loadSignals();
+  loadSidebarOpenFlips();
+
+  const origSwitch = switchView;
+  let flipsLoaded = false, entitiesLoaded = false, mapLoaded = false, pipelineLoaded = false;
+  window.switchView = function(name) {
+    origSwitch(name);
+    if (name === 'flips'    && !flipsLoaded)    { flipsLoaded    = true; loadFlips(); }
+    if (name === 'entities' && !entitiesLoaded) { entitiesLoaded = true; loadEntities(); }
+    if (name === 'map'      && !mapLoaded)      { mapLoaded      = true; loadMap(); }
+    if (name === 'map'      &&  mapLoaded && mapInstance) mapInstance.invalidateSize();
+    if (name === 'pipeline' && !pipelineLoaded) { pipelineLoaded = true; loadPipeline(); }
+  };
+
+  // Apply URL params if deep-linking to map
+  if (initView === 'map') {
+    if (initType)    document.getElementById('map-sig-type').value = initType;
+    if (initBorough) document.getElementById('map-borough').value  = initBorough;
+  }
+  if (initView !== 'signals') switchView(initView);
+});
+</script>
+</body>
+</html>
